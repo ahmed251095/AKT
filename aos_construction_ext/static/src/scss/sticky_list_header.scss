@@ -1,0 +1,22 @@
+// Keep the column headings in sight while a long line table is scrolled.
+//
+// A certificate carries dozens of items across thirteen columns, and once
+// the page was scrolled the headings were gone: the figures stayed but
+// nothing said which was the contract quantity and which the period's.
+//
+// Odoo already marks the heading row `position: sticky; top: 0`, and the
+// list renderer is already a scroll box - `overflow-y: auto`, so that a
+// table wider than the form can be scrolled sideways. What it has no
+// height limit, so it never scrolls vertically itself: the form scrolls
+// instead, carrying the table and its heading row out of view. A sticky
+// element can only stick inside the box that scrolls it, and that box was
+// taller than the screen.
+//
+// Giving it a height makes it the box that scrolls, and the heading row
+// then pins to its top. Lists shorter than this are untouched - the limit
+// only bites once a table is taller than it.
+@media screen {
+    .o_form_view .o_field_x2many .o_list_renderer {
+        max-height: 70vh;
+    }
+}
