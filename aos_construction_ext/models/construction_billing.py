@@ -62,6 +62,40 @@ class ConstructionRABilling(models.Model):
                 billing.line_ids.mapped('disbursement_amount'))
 
     # ------------------------------------------------------------------
+    # Quantities past the contract
+    # ------------------------------------------------------------------
+    #: Which items on this certificate have gone past the quantity the
+    #: bill contracted for. Named here so the surveyor reads it once, above
+    #: the table, instead of hunting a flagged row among hundreds.
+    over_contract_warning = fields.Char(
+        string='Quantities Past Contract',
+        compute='_compute_over_contract_warning',
+        help='Items certified past their contracted quantity. Allowed, and '
+             'shown so that it is a decision rather than an oversight.')
+
+    @api.depends('line_ids.qty_over_contract', 'line_ids.item_no',
+                 'line_ids.boq_line_description')
+    def _compute_over_contract_warning(self):
+        shown = 6
+        for cert in self:
+            over = cert.line_ids.filtered('qty_over_contract')
+            if not over:
+                cert.over_contract_warning = False
+                continue
+            names = [
+                line.item_no or line.boq_line_description or '?'
+                for line in over[:shown]
+            ]
+            listed = '\u060c '.join(names)
+            if len(over) > shown:
+                listed = self.env._('%(items)s and %(rest)s more') % {
+                    'items': listed, 'rest': len(over) - shown,
+                }
+            cert.over_contract_warning = self.env._(
+                'Certified past the contracted quantity: %(items)s'
+            ) % {'items': listed}
+
+    # ------------------------------------------------------------------
     # Advance recovery
     # ------------------------------------------------------------------
     advance_outstanding = fields.Monetary(
@@ -285,22 +319,44 @@ class ConstructionRABillingLine(models.Model):
     # laid out at once.
     product_id = fields.Many2one(string='Product / Service', required=False)
 
+    #: Whether this line has now been certified past the quantity the bill
+    #: contracted for. Shown rather than enforced - see _check_quantity.
+    qty_over_contract = fields.Boolean(
+        string='Over contract', compute='_compute_qty_over_contract',
+        store=True,
+        help='The cumulative quantity has passed the contracted quantity on '
+             'this item. Allowed - a variation is agreed on site before it '
+             'reaches the bills - but worth looking at.')
+
+    @api.depends('qty_cumulative', 'boq_qty')
+    def _compute_qty_over_contract(self):
+        """Compare at the three decimals a quantity is actually kept to.
+
+        The base module compared the floats directly, so an item certified
+        to exactly its contracted quantity could be called over on nothing
+        more than a rounding remainder.
+        """
+        for line in self:
+            line.qty_over_contract = bool(line.boq_qty) and float_compare(
+                line.qty_cumulative, line.boq_qty, precision_digits=3) > 0
+
     def _check_quantity(self):
-        """Let a line be certified past its contracted quantity.
+        """Say that a line passed its contracted quantity; do not refuse it.
 
-        The base module refuses the whole certificate when any line's
-        cumulative quantity passes the quantity on the bill, naming neither
-        the line nor the figures. On a certificate of several hundred items,
-        laid out from the bills in one go and carrying what earlier
-        certificates already measured, that is a wall: the site cannot tell
-        which item it objects to, and an item that is simply complete trips
-        it on a rounding remainder, because the base compares the floats
-        directly instead of at the quantity's three decimals.
+        The base module raises here, and refuses the whole certificate
+        without naming the line or the figures. On a certificate laid out
+        from the bills in one go - hundreds of items, carrying whatever
+        earlier certificates already measured - that is a wall: the site
+        cannot tell which item is being objected to.
 
-        Lifted at the client's request. Quantities past the contract are now
-        the surveyor's to justify rather than the system's to refuse - a
-        variation order is agreed on site long before it reaches the bills,
-        and the certificate has to be able to say so.
+        Made a warning at the client's request. What the line is worth is
+        `qty_over_contract`; the form marks those rows and the certificate
+        names them above the table, so the surveyor decides.
+
+        Left undecorated on purpose. Odoo collects constraints with
+        getmembers, keeping only what carries a _constrains attribute, so an
+        override without the decorator takes the name off the list rather
+        than leaving the parent's to be called behind it.
         """
         return
 

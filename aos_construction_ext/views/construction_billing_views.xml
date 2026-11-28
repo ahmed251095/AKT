@@ -69,11 +69,27 @@
         <attribute name="readonly">state in ('approved', 'invoiced', 'paid')</attribute>
       </xpath>
 
+      <!-- An item measured past what the bill contracted for is allowed -
+           a variation is agreed on site long before it reaches the bills -
+           but it is said out loud, once above the table and again on the
+           row, so that it is a decision and not an oversight. -->
+      <xpath expr="//field[@name='line_ids']" position="before">
+        <div class="alert alert-warning" role="status"
+             invisible="not over_contract_warning">
+          <field name="over_contract_warning" readonly="1" nolabel="1"/>
+        </div>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list" position="attributes">
+        <attribute name="decoration-warning">qty_over_contract</attribute>
+      </xpath>
+
       <!-- The sheet the surveyor works down names items by number. Typing
            one here pulls its item in; picking an item fills the number. -->
       <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_id']"
              position="before">
         <field name="item_no"/>
+        <!-- Carried so the row decoration above has something to read. -->
+        <field name="qty_over_contract" column_invisible="True"/>
       </xpath>
 
       <!-- A certificate is measured item by item, not phase by phase, so

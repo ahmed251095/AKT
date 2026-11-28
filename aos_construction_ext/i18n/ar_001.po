@@ -60,6 +60,12 @@ msgstr "%(employee)s محمّل بنسبة %(total)s%% على مشاريع هذ�
 
 #. module: aos_construction_ext
 #. odoo-python
+#: code:addons/aos_construction_ext/models/construction_billing.py:0
+msgid "%(items)s and %(rest)s more"
+msgstr "%(items)s و%(rest)s غيرها"
+
+#. module: aos_construction_ext
+#. odoo-python
 #: code:addons/aos_construction_ext/wizard/construction_boq_import.py:0
 msgid "%(items)s items and %(sections)s section headings written."
 msgstr "اتكتب %(items)s بند و %(sections)s عنوان قسم."
@@ -837,6 +843,12 @@ msgstr "الكمية المعتمدة"
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_project__subcontract_certified_total
 msgid "Certified Subcontractor Work"
 msgstr "أعمال مقاولي الباطن المعتمدة"
+
+#. module: aos_construction_ext
+#. odoo-python
+#: code:addons/aos_construction_ext/models/construction_billing.py:0
+msgid "Certified past the contracted quantity: %(items)s"
+msgstr "بنود تجاوزت الكمية التعاقدية: %(items)s"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_boq_line__subcontract_progress_qty
@@ -2096,6 +2108,11 @@ msgid "Item not found"
 msgstr "البند مش موجود"
 
 #. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__over_contract_warning
+msgid "Items certified past their contracted quantity. Allowed, and shown so that it is a decision rather than an oversight."
+msgstr "بنود اعتُمدت بكميات تتجاوز الكمية التعاقدية. مسموح بها، وتُعرض لتكون قرارًا لا سهوًا."
+
+#. module: aos_construction_ext
 #. odoo-python
 #: code:addons/aos_construction_ext/models/construction_billing.py:0
 msgid "Items of %(bills)s already carry a quantity on this certificate, so the bill stays on it. Empty those quantities first to take it off."
@@ -2642,6 +2659,11 @@ msgid "Over Item Rate"
 msgstr "زيادة عن فئة البند"
 
 #. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__qty_over_contract
+msgid "Over contract"
+msgstr "تجاوز التعاقدي"
+
+#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_boq_line__is_over_assigned
 msgid "Over-assigned"
 msgstr "إسناد زائد"
@@ -3007,6 +3029,11 @@ msgstr "فحوصات الجودة"
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_config_settings
 msgid "Quality Control"
 msgstr "فحص الجودة"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__over_contract_warning
+msgid "Quantities Past Contract"
+msgstr "بنود تجاوزت التعاقدي"
 
 #. module: aos_construction_ext
 #. odoo-python
@@ -3889,6 +3916,11 @@ msgstr "الخزنة أو البنك اللي الفلوس بتخرج منه."
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_subcontract_line__progress_percent
 msgid "The completed quantity against the quantity assigned."
 msgstr "الكمية المنجزة بالنسبة للكمية المسندة."
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__qty_over_contract
+msgid "The cumulative quantity has passed the contracted quantity on this item. Allowed - a variation is agreed on site before it reaches the bills - but worth looking at."
+msgstr "الكمية التراكمية تجاوزت الكمية التعاقدية لهذا البند. مسموح بها — فالأمر الإضافي يُتفق عليه في الموقع قبل أن يصل إلى المقايسة — لكنها تستحق المراجعة."
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_account_move__construction_custody_id

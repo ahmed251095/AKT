@@ -1234,4 +1234,23 @@ AR = {
     "Remaining Disbursement %": "المتبقي من نسبة الصرف",
     "What the earlier approved certificates held back on this item: each one's unreleased share added together. Zero where no earlier certificate carried the item.":
         "اللي المستخلصات المعتمدة السابقة حجزته على البند ده: الباقي من نسبة الصرف في كل واحد منهم مجموعًا. صفر لو مفيش مستخلص سابق فيه البند.",
+    # ---- quantities past the contract ----
+    # The base module refused these outright; the extension shows them
+    # instead, so the wording has to read as a remark, not a refusal.
+    "Over contract": "تجاوز التعاقدي",
+    "Certified past the contracted quantity: %(items)s":
+        "بنود تجاوزت الكمية التعاقدية: %(items)s",
+    "%(items)s and %(rest)s more":
+        "%(items)s و%(rest)s غيرها",
+    "Quantities Past Contract": "بنود تجاوزت التعاقدي",
+    "Items certified past their contracted quantity. Allowed, and shown so "
+    "that it is a decision rather than an oversight.":
+        "بنود اعتُمدت بكميات تتجاوز الكمية التعاقدية. مسموح بها، وتُعرض لتكون "
+        "قرارًا لا سهوًا.",
+    "The cumulative quantity has passed the contracted quantity on this "
+    "item. Allowed - a variation is agreed on site before it reaches the "
+    "bills - but worth looking at.":
+        "الكمية التراكمية تجاوزت الكمية التعاقدية لهذا البند. مسموح بها — "
+        "فالأمر الإضافي يُتفق عليه في الموقع قبل أن يصل إلى المقايسة — لكنها "
+        "تستحق المراجعة.",
 }
