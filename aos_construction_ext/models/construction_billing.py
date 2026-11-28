@@ -285,6 +285,25 @@ class ConstructionRABillingLine(models.Model):
     # laid out at once.
     product_id = fields.Many2one(string='Product / Service', required=False)
 
+    def _check_quantity(self):
+        """Let a line be certified past its contracted quantity.
+
+        The base module refuses the whole certificate when any line's
+        cumulative quantity passes the quantity on the bill, naming neither
+        the line nor the figures. On a certificate of several hundred items,
+        laid out from the bills in one go and carrying what earlier
+        certificates already measured, that is a wall: the site cannot tell
+        which item it objects to, and an item that is simply complete trips
+        it on a rounding remainder, because the base compares the floats
+        directly instead of at the quantity's three decimals.
+
+        Lifted at the client's request. Quantities past the contract are now
+        the surveyor's to justify rather than the system's to refuse - a
+        variation order is agreed on site long before it reaches the bills,
+        and the certificate has to be able to say so.
+        """
+        return
+
     #: The number the item carries on the bill of quantities. The site, the
     #: surveyor and the authority all call the item by this number rather
     #: than by its description, so the certificate has to read the same way
