@@ -160,15 +160,20 @@ class ConstructionCustody(models.Model):
         self.ensure_one()
         return self.employee_id.work_contact_id
 
-    def _post_custody_move(self, journal, lines, ref):
-        """Create and post one entry against this custody."""
+    def _post_custody_move(self, journal, lines, ref, date=None):
+        """Create and post one entry against this custody.
+
+        ``date`` carries the date of what is being booked when that is not
+        the custody's own - a receipt settled months after the cash went
+        out belongs in the month it was spent, not the month of the issue.
+        """
         self.ensure_one()
         partner = self._holder_partner()
         move = self.env['account.move'].create({
             'move_type': 'entry',
             'journal_id': journal.id,
             'partner_id': partner.id,
-            'date': self.date,
+            'date': date or self.date,
             'ref': ref,
             'construction_custody_id': self.id,
             'line_ids': [(0, 0, dict(vals, partner_id=partner.id))
@@ -382,12 +387,12 @@ class ConstructionCustody(models.Model):
                     'payment_account_id': custody_account.id,
                     'incurred_by_id': custody.employee_id.id,
                 })
-            move = custody._post_settlement_move(pending)
-            if move:
-                # So the expense can be opened from its entry and the other
-                # way round. One entry covers the whole batch, so the link
-                # lives on the lines it settled.
-                pending.settlement_move_id = move
+            for line in pending:
+                move = custody._post_settlement_move(line)
+                if move:
+                    # So the expense can be opened from its entry and the
+                    # other way round.
+                    line.settlement_move_id = move
             if custody.state == 'draft':
                 # Charged receipts make it live whether or not cash ever went
                 # out: there is a balance against the holder either way, and
@@ -398,8 +403,14 @@ class ConstructionCustody(models.Model):
                 count=len(pending)))
         return True
 
-    def _post_settlement_move(self, lines):
-        """Dr each line's expense account with the project on it, Cr the custody.
+    def _post_settlement_move(self, line):
+        """Dr the line's expense account with its project on it, Cr the custody.
+
+        One receipt, one entry. Batching them produced a single entry of
+        however many receipts came in together, which read as one lump in
+        the ledger: the expense, the project cost and the books agreed on
+        the total and on nothing smaller, and no receipt could be reversed
+        without reversing the rest.
 
         The analytic distribution is the project's own account, so the cost
         lands on the project in the accounts exactly as it does in the
@@ -409,35 +420,35 @@ class ConstructionCustody(models.Model):
         setup = self._custody_setup()
         if not (setup['account'] and setup['settlement_journal']):
             return False
-        move_lines = []
-        for line in lines:
-            # A project opened before the module created cost centres has no
-            # analytic account, and the entry would carry the cost with
-            # nothing to read it against. Open one rather than post it blind.
-            project = line.project_id
-            if not project.analytic_account_id:
-                project.analytic_account_id = project._create_analytic_account()
-            account = line.account_id or setup['expense_account']
-            if not account:
-                raise UserError(self.env._(
-                    'Set an expense account on "%s", or a default one in the '
-                    'construction settings.', line.description))
-            move_lines.append({
-                'account_id': account.id,
-                'name': line.description,
-                'debit': line.amount,
-                'credit': 0.0,
-                'analytic_distribution':
-                    project._get_analytic_distribution(),
-            })
-        total = sum(lines.mapped('amount'))
-        label = self.env._('Custody settlement %s', self.ref)
-        move_lines.append({
-            'account_id': setup['account'].id, 'name': label,
-            'debit': 0.0, 'credit': total,
-        })
+        # A project opened before the module created cost centres has no
+        # analytic account, and the entry would carry the cost with
+        # nothing to read it against. Open one rather than post it blind.
+        project = line.project_id
+        if not project.analytic_account_id:
+            project.analytic_account_id = project._create_analytic_account()
+        account = line.account_id or setup['expense_account']
+        if not account:
+            raise UserError(self.env._(
+                'Set an expense account on "%s", or a default one in the '
+                'construction settings.', line.description))
+        label = self.env._('Custody settlement %(ref)s - %(receipt)s',
+                           ref=self.ref, receipt=line.description)
+        move_lines = [{
+            'account_id': account.id,
+            'name': line.description,
+            'debit': line.amount,
+            'credit': 0.0,
+            'analytic_distribution': project._get_analytic_distribution(),
+        }, {
+            'account_id': setup['account'].id,
+            'name': label,
+            'debit': 0.0,
+            'credit': line.amount,
+        }]
+        # The receipt's own date, not the custody's: an entry per receipt is
+        # only worth having if it lands in the period the money was spent.
         return self._post_custody_move(
-            setup['settlement_journal'], move_lines, label)
+            setup['settlement_journal'], move_lines, label, date=line.date)
 
     def action_settle(self):
         """Close the custody once nothing is left with the holder."""
@@ -570,8 +581,7 @@ class ConstructionCustodyLine(models.Model):
     settlement_move_id = fields.Many2one(
         'account.move', string='Settlement Entry', readonly=True, copy=False,
         ondelete='set null',
-        help='The entry the settlement posted for the batch this line was '
-             'charged in.')
+        help='The entry the settlement posted for this receipt.')
     is_posted = fields.Boolean(
         string='Charged', compute='_compute_is_posted', store=True)
 
