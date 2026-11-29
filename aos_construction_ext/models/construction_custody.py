@@ -605,8 +605,12 @@ class ConstructionCustodyLine(models.Model):
         # ``settlement_move_id`` is the settlement writing down which entry
         # it posted, the same bookkeeping as ``expense_id`` - not someone
         # editing a charged receipt.
-        if typed_fields(self, vals, unlocked=('expense_id', 'attachment_ids',
-                                              'settlement_move_id')):
+        unlocked = ('expense_id', 'attachment_ids', 'settlement_move_id')
+        # A draft entry correcting its own date is the books telling the
+        # receipt when the money went out, not a hand changing the receipt.
+        if self.env.context.get('construction_syncing_date'):
+            unlocked += ('date',)
+        if typed_fields(self, vals, unlocked=unlocked):
             charged = self.filtered('expense_id')
             if charged:
                 refuse(charged, self._charged_line_message())

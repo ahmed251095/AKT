@@ -74,3 +74,35 @@ class AccountMove(models.Model):
     construction_expense_id = fields.Many2one(
         'construction.expense', string='Construction Expense', index=True,
         help='The expense this entry was raised for.')
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'date' in vals:
+            self._sync_construction_date()
+        return res
+
+    def _sync_construction_date(self):
+        """Carry a corrected entry date back to what the entry books.
+
+        An entry is sent back to draft precisely to fix a date someone got
+        wrong, and until now the expense and the custody receipt behind it
+        kept the old one: three screens showing three dates, with the
+        project's spend landing in the wrong month on two of them.
+
+        Only a draft entry carries its date back. Once it is posted the
+        date belongs to the books, and a correction there goes through the
+        reversal, not through a quiet edit of what the entry pays for.
+        """
+        # The guards on both models refuse edits to a booked cost, which is
+        # what they are for. This is the entry itself writing down the date
+        # it ended up with, so it says so.
+        Line = self.env['construction.custody.line'].with_context(
+            construction_syncing_date=True)
+        for move in self.filtered(lambda m: m.state == 'draft' and m.date):
+            receipts = Line.search([('settlement_move_id', '=', move.id)])
+            expenses = (move.construction_expense_id | receipts.expense_id) \
+                .with_context(construction_syncing_date=True)
+            if receipts:
+                receipts.write({'date': move.date})
+            if expenses:
+                expenses.write({'date': move.date})

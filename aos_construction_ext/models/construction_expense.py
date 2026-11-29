@@ -62,11 +62,10 @@ class ConstructionExpense(models.Model):
         'account.move', 'construction_expense_id', string='Journal Entries',
         readonly=True)
     move_count = fields.Integer(compute='_compute_move_count')
-    #: The batch entry a custody settlement posted for this expense. It
-    #: belongs to the custody -- one entry covers every receipt settled
-    #: together -- so it cannot hang off ``move_ids``, but it is the entry
-    #: this expense is in the books through, and the only way to it was
-    #: through the custody.
+    #: The entry a custody settlement posted for this expense. It is raised
+    #: by the custody against the receipt, so it cannot hang off
+    #: ``move_ids``, but it is the entry this expense is in the books
+    #: through, and the only way to it was through the custody.
     settlement_move_id = fields.Many2one(
         related='custody_line_id.settlement_move_id', string='Settlement Entry',
         readonly=True)
@@ -223,7 +222,14 @@ class ConstructionExpense(models.Model):
         }
 
     def write(self, vals):
-        if any(field in vals for field in self._LOCKED_ON_APPROVAL):
+        locked = [field for field in self._LOCKED_ON_APPROVAL if field in vals]
+        # The date is the one thing the entry is allowed to correct on an
+        # approved expense: moving a booked cost to the month it was really
+        # spent in is the whole point of reopening the entry, and refusing
+        # it here would leave the two disagreeing.
+        if self.env.context.get('construction_syncing_date'):
+            locked = [field for field in locked if field != 'date']
+        if locked:
             approved = self.filtered(lambda expense: expense.state == 'approved')
             if approved:
                 raise UserError(self.env._(
