@@ -1187,6 +1187,12 @@ msgstr "تسوية عهدة %s"
 
 #. module: aos_construction_ext
 #. odoo-python
+#: code:addons/aos_construction_ext/models/construction_custody.py:0
+msgid "Custody settlement %(ref)s - %(receipt)s"
+msgstr "تسوية عهدة %(ref)s - %(receipt)s"
+
+#. module: aos_construction_ext
+#. odoo-python
 #: code:addons/aos_construction_ext/models/construction_project.py:0
 msgid "Customer Certificate"
 msgstr "مستخلص عميل"
