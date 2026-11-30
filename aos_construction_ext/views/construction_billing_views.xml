@@ -17,6 +17,12 @@
         <field name="boq_ids" widget="many2many_tags"
                options="{'no_create': True, 'no_quick_create': True}"
                readonly="state in ('approved', 'invoiced', 'paid')"/>
+        <!-- A subcontractor is measured against the same work the client
+             was certified for, so his sheet starts as a copy of theirs. -->
+        <field name="customer_billing_id"
+               invisible="billing_type != 'subcontractor'"
+               options="{'no_create': True, 'no_quick_create': True}"
+               readonly="state in ('approved', 'invoiced', 'paid')"/>
       </xpath>
 
       <xpath expr="//field[@name='advance_recovery']" position="before">

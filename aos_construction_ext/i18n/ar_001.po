@@ -640,6 +640,37 @@ msgid "Bills of Quantities"
 msgstr "المقايسات"
 
 #. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__customer_billing_id
+msgid "Customer Certificate"
+msgstr "مستخلص العميل"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__customer_billing_id
+msgid ""
+"The client certificate this subcontractor is being measured against. "
+"Picking one lists the same items below with no quantity, so only what this "
+"subcontractor did is written in."
+msgstr ""
+"مستخلص العميل اللي بيتقاس عليه مستخلص المقاول الباطن. اختياره بينزّل نفس "
+"البنود تحت بكميات فاضية، عشان ما يتكتبش غير اللي عمله المقاول ده."
+
+#. module: aos_construction_ext
+#. odoo-python
+#: code:addons/aos_construction_ext/models/construction_billing.py:0
+msgid "Items written by hand"
+msgstr "بنود مكتوبة باليد"
+
+#. module: aos_construction_ext
+#. odoo-python
+#: code:addons/aos_construction_ext/models/construction_billing.py:0
+msgid ""
+"%(count)s line(s) of %(certificate)s are not measured against a bill item, "
+"so there is no subcontractor rate to read for them. Add those by hand."
+msgstr ""
+"فيه %(count)s بند في %(certificate)s مش مقاس على بند مقايسة، فمافيش سعر "
+"مقاول باطن يتقرا منه. ضيفهم بإيدك."
+
+#. module: aos_construction_ext
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_subcontract_form_ext
 msgid "Blank Certificate"
 msgstr "مستخلص فارغ"

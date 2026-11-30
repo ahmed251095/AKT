@@ -216,6 +216,63 @@ class ConstructionRABillingFromBoq(models.Model):
              'for this period\'s quantity. Pick several and their items are '
              'listed together, in the order each bill carries them.')
 
+    customer_billing_id = fields.Many2one(
+        'construction.ra.billing', string='Customer Certificate',
+        copy=False,
+        domain="[('project_id', '=', project_id), "
+               "('billing_type', '=', 'customer')]",
+        help='The client certificate this subcontractor is being measured '
+             'against. Picking one lists the same items below with no '
+             'quantity, so only what this subcontractor did is written in.')
+
+    @api.onchange('customer_billing_id')
+    def _onchange_customer_billing_id(self):
+        """Lay out what the client was certified for, for the sub to price.
+
+        The subcontractor's certificate covers the same work the client's
+        does - the same items, in the same order - and the only question
+        being answered is how much of each this particular sub did. So the
+        items arrive with no current quantity on them at all: an empty
+        column to measure into, not a figure to correct down.
+
+        What arrives is the bill item behind each of the client's lines,
+        read the way a subcontractor certificate reads it - the cost rate,
+        not the sale rate, and the quantity this sub was certified for
+        before, not what the client was.
+        """
+        source = self.customer_billing_id._origin
+        if not source:
+            return
+        Line = self.env['construction.ra.billing.line']
+        on_certificate = self.line_ids.boq_line_id._origin
+        wanted = source.line_ids.filtered(
+            lambda line: line.boq_line_id._origin
+            and line.boq_line_id._origin not in on_certificate)
+        if not wanted:
+            return
+        certified_before = self._certified_before(wanted.boq_line_id._origin)
+        lines = self.line_ids
+        for line in wanted:
+            values = self._boq_line_values(
+                line.boq_line_id._origin, certified_before)
+            # Nothing of this period is measured yet - that is the point.
+            values['qty_current'] = 0.0
+            lines |= Line.new(values)
+        self.line_ids = lines
+
+        skipped = len(source.line_ids) - len(wanted) - len(
+            source.line_ids.filtered(
+                lambda line: line.boq_line_id._origin in on_certificate))
+        if skipped:
+            return {'warning': {
+                'title': self.env._('Items written by hand'),
+                'message': self.env._(
+                    '%(count)s line(s) of %(certificate)s are not measured '
+                    'against a bill item, so there is no subcontractor rate '
+                    'to read for them. Add those by hand.',
+                    count=skipped, certificate=source.display_name),
+            }}
+
     def _certified_before(self, boq_lines):
         """What the earlier certificates of this series measured, per item.
 
