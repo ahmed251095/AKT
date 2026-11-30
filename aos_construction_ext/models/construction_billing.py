@@ -245,24 +245,25 @@ class ConstructionRABillingFromBoq(models.Model):
             return
         Line = self.env['construction.ra.billing.line']
         on_certificate = self.line_ids.boq_line_id._origin
-        wanted = source.line_ids.filtered(
-            lambda line: line.boq_line_id._origin
-            and line.boq_line_id._origin not in on_certificate)
-        if not wanted:
+        # The bill items behind the client's lines, not the lines: a client
+        # certificate may measure the same item on two lines - split across
+        # locations, or billed twice in one period - and the subcontractor
+        # is measured against the item once. Listing it twice would double
+        # his cumulative quantity and pay him twice for the same work.
+        items = source.line_ids.boq_line_id._origin - on_certificate
+        if not items:
             return
-        certified_before = self._certified_before(wanted.boq_line_id._origin)
+        certified_before = self._certified_before(items)
         lines = self.line_ids
-        for line in wanted:
-            values = self._boq_line_values(
-                line.boq_line_id._origin, certified_before)
+        for item in items:
+            values = self._boq_line_values(item, certified_before)
             # Nothing of this period is measured yet - that is the point.
             values['qty_current'] = 0.0
             lines |= Line.new(values)
         self.line_ids = lines
 
-        skipped = len(source.line_ids) - len(wanted) - len(
-            source.line_ids.filtered(
-                lambda line: line.boq_line_id._origin in on_certificate))
+        skipped = len(source.line_ids.filtered(
+            lambda line: not line.boq_line_id._origin))
         if skipped:
             return {'warning': {
                 'title': self.env._('Items written by hand'),
