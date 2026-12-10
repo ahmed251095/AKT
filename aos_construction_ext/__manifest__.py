@@ -1,6 +1,6 @@
 {
     'name': 'Construction Management - Business Extension',
-    'version': '19.0.1.16.0',
+    'version': '19.0.1.17.0',
     'category': 'Services/Construction',
     'summary': 'Tender pricing formula, bid bonds, management approval cycle, '
                'document checklists, project team roles and closure workflow',
@@ -96,6 +96,7 @@ Adds the operating model actually used by the contractor on top of
         'web.assets_backend': [
             'aos_construction_ext/static/src/scss/rtl.scss',
             'aos_construction_ext/static/src/scss/sticky_list_header.scss',
+            'aos_construction_ext/static/src/scss/sticky_delete_column.scss',
             'aos_construction_ext/static/src/js/dashboard_patch.js',
             'aos_construction_ext/static/src/xml/dashboard_cards.xml',
         ],

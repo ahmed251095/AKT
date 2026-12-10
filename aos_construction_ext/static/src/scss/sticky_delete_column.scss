@@ -1,0 +1,27 @@
+// Keep the delete button reachable on a table wider than the form.
+//
+// A certificate sheet runs to seventeen columns, far wider than the form,
+// so the list renderer scrolls sideways. Odoo pins the heading cell of the
+// trailing actions column -- `position-sticky end-0` on the `<th>` -- but
+// leaves every `<td>` under it `static`, so the row of trash buttons rides
+// away with the rest of the table and is only reachable after scrolling to
+// the far end. Measured on an unapproved certificate: the header cell held
+// at the edge of the scroll box while the cells sat 464px outside it.
+//
+// Pinning the cells to the same edge as their heading puts the button back
+// under it, wherever the table is scrolled.
+//
+// `inset-inline-end` rather than a side: Odoo's RTL bundle is built through
+// rtlcss, which flips the `right` behind Bootstrap's `.end-0` on the header
+// but leaves logical properties alone -- the browser then resolves this one
+// against the table's own direction and lands on the same edge in both
+// bundles. The cell already carries the row's background colour (checked on
+// a `table-warning` row: the same tint as its neighbours), so nothing shows
+// through from the columns passing underneath.
+.o_form_view .o_field_x2many .o_list_renderer > table.o_list_table {
+    > tbody > tr > td.o_list_record_remove {
+        position: sticky;
+        inset-inline-end: 0;
+        z-index: 1;
+    }
+}

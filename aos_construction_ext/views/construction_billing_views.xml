@@ -93,7 +93,7 @@
            one here pulls its item in; picking an item fills the number. -->
       <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_id']"
              position="before">
-        <field name="item_no"/>
+        <field name="item_no" optional="show"/>
         <!-- Carried so the row decoration above has something to read. -->
         <field name="qty_over_contract" column_invisible="True"/>
       </xpath>
@@ -114,15 +114,74 @@
            worth: the share is typed, the figure follows it. -->
       <xpath expr="//field[@name='line_ids']/list/field[@name='amount']"
              position="after">
-        <field name="disbursement_percent"/>
+        <field name="disbursement_percent" optional="show"/>
         <field name="disbursement_percent_remaining" readonly="1"
                optional="hide"/>
-        <field name="disbursement_amount" readonly="1"/>
+        <field name="disbursement_amount" readonly="1" optional="show"/>
       </xpath>
       <!-- Odoo 19 refuses @string as an xpath selector, and the field is
            unique on the form, so it is the anchor. -->
       <xpath expr="//field[@name='net_payable']" position="after">
         <field name="disbursement_total" readonly="1"/>
+      </xpath>
+
+      <!-- Every remaining column goes into the picker too. A certificate
+           is read off a paper sheet that names a handful of these, and the
+           rest only widen the table past the form; which handful it is
+           differs by project, so the choice is the surveyor's rather than
+           ours. `optional` is all the base sheet was missing - the columns
+           themselves are unchanged, and all of them still start shown. -->
+      <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_id']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='product_id']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_description']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='work_type']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='uom_id']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='boq_qty']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='qty_previous']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='qty_current']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='qty_cumulative']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='qty_remaining']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='progress_percent']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='unit_rate']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='amount']"
+             position="attributes">
+        <attribute name="optional">show</attribute>
       </xpath>
       <xpath expr="//field[@name='notes']" position="attributes">
         <attribute name="readonly">state in ('approved', 'invoiced', 'paid')</attribute>
