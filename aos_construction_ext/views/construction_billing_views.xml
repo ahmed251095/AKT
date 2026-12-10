@@ -119,10 +119,10 @@
                optional="hide"/>
         <field name="disbursement_amount" readonly="1" optional="show"/>
       </xpath>
-      <!-- Read directly under what this certificate is worth, because
-           the two are read together: this one against the contract, that
-           one against the work of the period. -->
-      <xpath expr="//field[@name='total_amount']" position="after">
+      <!-- Above the total, not below it: the summary then reads in the
+           order the work happened. What the project had certified up to
+           here comes first, then what this certificate adds. -->
+      <xpath expr="//field[@name='total_amount']" position="before">
         <field name="cumulative_total" readonly="1"/>
       </xpath>
 
