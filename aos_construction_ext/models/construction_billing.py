@@ -62,6 +62,47 @@ class ConstructionRABilling(models.Model):
                 billing.line_ids.mapped('disbursement_amount'))
 
     # ------------------------------------------------------------------
+    # Cumulative total
+    # ------------------------------------------------------------------
+    #: What this series certified before today's certificate. A certificate
+    #: is read against what came before it -- how much of the contract is
+    #: already spoken for -- and the summary only said what this one is
+    #: worth.
+    #:
+    #: `previous_billed` on the base looks like this figure and is not: it
+    #: sums every approved certificate in the series whatever its date, so
+    #: one entered out of order reads a later certificate's total as though
+    #: it came first. This one stops at this certificate's own date.
+    #:
+    #: Unstored on purpose. It is a figure about other records, and a stored
+    #: one would be written when this certificate was saved and never again
+    #: -- approving an earlier certificate afterwards would leave it stale,
+    #: which is the fault `previous_billed` already carries.
+    cumulative_total = fields.Monetary(
+        string='Cumulative Total', compute='_compute_cumulative_total',
+        currency_field='currency_id',
+        help='The total of every approved certificate in this series dated '
+             'before this one. A client certificate counts the project\'s '
+             'client certificates, a subcontractor certificate its own '
+             'subcontract.')
+
+    @api.depends('project_id', 'billing_type', 'subcontract_id',
+                 'billing_date')
+    def _compute_cumulative_total(self):
+        for certificate in self:
+            if not (certificate.project_id and certificate.billing_date):
+                certificate.cumulative_total = 0.0
+                continue
+            # The series domain already answers which certificates argue the
+            # same contract as this one, and excludes this one.
+            earlier = self.search(
+                certificate._certificate_series_domain() + [
+                    ('state', 'in', CONFIRMED_STATES),
+                    ('billing_date', '<', certificate.billing_date),
+                ])
+            certificate.cumulative_total = sum(earlier.mapped('total_amount'))
+
+    # ------------------------------------------------------------------
     # Quantities past the contract
     # ------------------------------------------------------------------
     #: Which items on this certificate have gone past the quantity the

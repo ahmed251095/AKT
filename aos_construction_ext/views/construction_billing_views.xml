@@ -119,6 +119,13 @@
                optional="hide"/>
         <field name="disbursement_amount" readonly="1" optional="show"/>
       </xpath>
+      <!-- Read directly under what this certificate is worth, because
+           the two are read together: this one against the contract, that
+           one against the work of the period. -->
+      <xpath expr="//field[@name='total_amount']" position="after">
+        <field name="cumulative_total" readonly="1"/>
+      </xpath>
+
       <!-- Odoo 19 refuses @string as an xpath selector, and the field is
            unique on the form, so it is the anchor. -->
       <xpath expr="//field[@name='net_payable']" position="after">

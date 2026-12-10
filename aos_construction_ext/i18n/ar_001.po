@@ -4250,6 +4250,21 @@ msgid "Total Cost"
 msgstr "إجمالي التكلفة"
 
 #. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__cumulative_total
+msgid "Cumulative Total"
+msgstr "الإجمالي التراكمي"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_total
+msgid ""
+"The total of every approved certificate in this series dated before this "
+"one. A client certificate counts the project's client certificates, a "
+"subcontractor certificate its own subcontract."
+msgstr ""
+"إجمالي كل مستخلص معتمد في نفس السلسلة تاريخه قبل تاريخ المستخلص ده. مستخلص "
+"العميل بيحسب مستخلصات عملاء المشروع، ومستخلص مقاول الباطن بيحسب مقاولته هو."
+
+#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__disbursement_total
 msgid "Total Disbursement"
 msgstr "إجمالي الصرف"
