@@ -118,18 +118,25 @@
         <field name="disbursement_percent_remaining" readonly="1"
                optional="hide"/>
         <field name="disbursement_amount" readonly="1" optional="show"/>
+        <field name="disbursement_cumulative" readonly="1" optional="hide"/>
       </xpath>
       <!-- Above the total, not below it: the summary then reads in the
            order the work happened. What the project had certified up to
            here comes first, then what this certificate adds. -->
       <xpath expr="//field[@name='total_amount']" position="before">
-        <field name="cumulative_total" readonly="1"/>
+        <field name="previous_cumulative_total" readonly="1"/>
       </xpath>
 
       <!-- Odoo 19 refuses @string as an xpath selector, and the field is
            unique on the form, so it is the anchor. -->
       <xpath expr="//field[@name='net_payable']" position="after">
         <field name="disbursement_total" readonly="1"/>
+        <!-- After it, not before: this one includes the certificate it is
+             on, so it reads as the running figure the period's release
+             has just been added to. The cumulative total at the top of
+             the summary stops short of its certificate, which is why that
+             one reads first and this one last. -->
+        <field name="cumulative_disbursement_total" readonly="1"/>
       </xpath>
 
       <!-- Every remaining column goes into the picker too. A certificate
@@ -208,10 +215,11 @@
            certified up to this one, then what this one adds. Stored, so
            it sums under a project heading and sorts like any column. -->
       <xpath expr="//field[@name='total_amount']" position="before">
-        <field name="cumulative_total" optional="show"/>
+        <field name="previous_cumulative_total" optional="show"/>
       </xpath>
       <xpath expr="//field[@name='retention_amount']" position="after">
         <field name="advance_recovery" optional="show"/>
+        <field name="cumulative_disbursement_total" optional="show"/>
       </xpath>
     </field>
   </record>

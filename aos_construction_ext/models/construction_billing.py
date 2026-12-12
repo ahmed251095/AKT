@@ -86,20 +86,22 @@ class ConstructionRABilling(models.Model):
     #: be kept correct by `depends` alone, because nothing on this record
     #: changes when a neighbour is approved. `_sync_cumulative_totals`
     #: below is what keeps it honest.
-    cumulative_total = fields.Monetary(
-        string='Cumulative Total', compute='_compute_cumulative_total',
+    previous_cumulative_total = fields.Monetary(
+        string='Previous Cumulative Total',
+        compute='_compute_previous_cumulative_total',
         store=True, currency_field='currency_id',
         help='The total of every approved certificate in this series dated '
-             'before this one. A client certificate counts the project\'s '
-             'client certificates, a subcontractor certificate its own '
-             'subcontract.')
+             'before this one. It stops at this certificate: what this one '
+             'adds is the total beside it. A client certificate counts the '
+             'project\'s client certificates, a subcontractor certificate '
+             'its own subcontract.')
 
     @api.depends('project_id', 'billing_type', 'subcontract_id',
                  'billing_date')
-    def _compute_cumulative_total(self):
+    def _compute_previous_cumulative_total(self):
         for certificate in self:
             if not (certificate.project_id and certificate.billing_date):
-                certificate.cumulative_total = 0.0
+                certificate.previous_cumulative_total = 0.0
                 continue
             # The series domain already answers which certificates argue the
             # same contract as this one, and excludes this one.
@@ -108,7 +110,36 @@ class ConstructionRABilling(models.Model):
                     ('state', 'in', CONFIRMED_STATES),
                     ('billing_date', '<', certificate.billing_date),
                 ])
-            certificate.cumulative_total = sum(earlier.mapped('total_amount'))
+            certificate.previous_cumulative_total = sum(
+                earlier.mapped('total_amount'))
+
+    # ------------------------------------------------------------------
+    # Cumulative disbursement
+    # ------------------------------------------------------------------
+    #: What the project has released on this contract up to and including
+    #: this certificate.
+    #:
+    #: Read off this certificate's own lines rather than off the earlier
+    #: certificates, because each line already carries the cumulative
+    #: quantity -- everything measured on the item to date. Taking that at
+    #: the item's rate and its released share gives the disbursement to
+    #: date in one pass, and it stays right even where an item first
+    #: appears on a later certificate carrying quantities from before.
+    #:
+    #: `disbursement_total` beside it is this certificate's own release,
+    #: the period's work only.
+    cumulative_disbursement_total = fields.Monetary(
+        string='Cumulative Disbursement', currency_field='currency_id',
+        compute='_compute_cumulative_disbursement_total', store=True,
+        help='Every item\'s cumulative quantity at its rate and its '
+             'disbursement percentage, added up: what has been released on '
+             'this contract to date, this certificate included.')
+
+    @api.depends('line_ids.disbursement_cumulative')
+    def _compute_cumulative_disbursement_total(self):
+        for certificate in self:
+            certificate.cumulative_disbursement_total = sum(
+                certificate.line_ids.mapped('disbursement_cumulative'))
 
     #: What this certificate changing could move. Not only the ones after
     #: it: a certificate moved to an earlier date, or off this project
@@ -140,9 +171,9 @@ class ConstructionRABilling(models.Model):
         peers = peers.exists()
         if not peers:
             return
-        peers.invalidate_recordset(['cumulative_total'])
-        peers._compute_cumulative_total()
-        peers.flush_recordset(['cumulative_total'])
+        peers.invalidate_recordset(['previous_cumulative_total'])
+        peers._compute_previous_cumulative_total()
+        peers.flush_recordset(['previous_cumulative_total'])
 
     #: Fields that move somebody else's cumulative total. `line_ids` is in
     #: there because the total is summed from the lines, so editing an
@@ -552,6 +583,27 @@ class ConstructionRABillingLine(models.Model):
         for line in self:
             line.disbursement_amount = \
                 line.amount * line.disbursement_percent / 100.0
+
+    #: The same share taken on everything measured on the item to date
+    #: rather than on the period alone. `amount` above is this period's
+    #: work -- the current quantity at the rate -- so `disbursement_amount`
+    #: answers what this certificate releases. This answers what has been
+    #: released on the item altogether, which is what the certificate is
+    #: argued on: the cumulative quantity carries the earlier certificates'
+    #: measurements with it.
+    disbursement_cumulative = fields.Monetary(
+        string='Cumulative Disbursement',
+        compute='_compute_disbursement_cumulative',
+        store=True, currency_field='currency_id',
+        help='The cumulative quantity at this item\'s rate, taken at its '
+             'disbursement percentage.')
+
+    @api.depends('qty_cumulative', 'unit_rate', 'disbursement_percent')
+    def _compute_disbursement_cumulative(self):
+        for line in self:
+            line.disbursement_cumulative = (
+                line.qty_cumulative * line.unit_rate
+                * line.disbursement_percent / 100.0)
 
     #: What the earlier certificates of this series held back on this item:
     #: each of them released a share and left the rest, and those leftovers

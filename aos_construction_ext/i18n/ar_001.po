@@ -4250,19 +4250,48 @@ msgid "Total Cost"
 msgstr "إجمالي التكلفة"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__cumulative_total
-msgid "Cumulative Total"
-msgstr "الإجمالي التراكمي"
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__previous_cumulative_total
+msgid "Previous Cumulative Total"
+msgstr "الإجمالي التراكمي السابق"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_total
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_cumulative_total
 msgid ""
 "The total of every approved certificate in this series dated before this "
-"one. A client certificate counts the project's client certificates, a "
+"one. It stops at this certificate: what this one adds is the total beside "
+"it. A client certificate counts the project's client certificates, a "
 "subcontractor certificate its own subcontract."
 msgstr ""
-"إجمالي كل مستخلص معتمد في نفس السلسلة تاريخه قبل تاريخ المستخلص ده. مستخلص "
-"العميل بيحسب مستخلصات عملاء المشروع، ومستخلص مقاول الباطن بيحسب مقاولته هو."
+"إجمالي كل مستخلص معتمد في نفس السلسلة تاريخه قبل تاريخ المستخلص ده. بيقف "
+"عند المستخلص ده: اللي بيضيفه هو هو الإجمالي اللي جنبه. مستخلص العميل بيحسب "
+"مستخلصات عملاء المشروع، ومستخلص مقاول الباطن بيحسب مقاولته هو."
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
+msgid "Cumulative Disbursement"
+msgstr "إجمالي الصرف التراكمي"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
+msgid ""
+"Every item's cumulative quantity at its rate and its disbursement "
+"percentage, added up: what has been released on this contract to date, this "
+"certificate included."
+msgstr ""
+"الكمية التراكمية لكل بند مضروبة في سعره وفي نسبة الصرف بتاعته، والناتج "
+"مجموع: اللي اتصرف على المقاولة دي لحد دلوقتي شامل المستخلص ده."
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
+msgid "Cumulative Disbursement"
+msgstr "الصرف التراكمي"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
+msgid ""
+"The cumulative quantity at this item's rate, taken at its disbursement "
+"percentage."
+msgstr "الكمية التراكمية بسعر البند، مأخوذة بنسبة الصرف بتاعته."
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__disbursement_total

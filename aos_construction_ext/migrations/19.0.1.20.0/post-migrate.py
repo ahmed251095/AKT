@@ -19,10 +19,16 @@ def migrate(cr, version):
         active_test=False).search([])
     if not certificates:
         return
-    certificates.invalidate_recordset(['cumulative_total'])
-    certificates._compute_cumulative_total()
-    certificates.flush_recordset(['cumulative_total'])
-    carrying = len(certificates.filtered('cumulative_total'))
+    # The field was renamed to previous_cumulative_total in 19.0.1.21.0.
+    # A server upgrading across both runs this step first, with the new
+    # code already loaded, so the name is read off the model rather than
+    # written in here.
+    name = ('cumulative_total' if 'cumulative_total' in certificates._fields
+            else 'previous_cumulative_total')
+    certificates.invalidate_recordset([name])
+    getattr(certificates, '_compute_%s' % name)()
+    certificates.flush_recordset([name])
+    carrying = len(certificates.filtered(name))
     _logger.info(
         'aos_construction_ext: counted the cumulative total on %s '
         'certificate(s); %s of them follow an approved one.',
