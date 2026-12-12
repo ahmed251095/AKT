@@ -204,6 +204,12 @@
       <xpath expr="//field[@name='name']" position="after">
         <field name="ra_number" string="No."/>
       </xpath>
+      <!-- Before the total, as on the form: what the project had
+           certified up to this one, then what this one adds. Stored, so
+           it sums under a project heading and sorts like any column. -->
+      <xpath expr="//field[@name='total_amount']" position="before">
+        <field name="cumulative_total" optional="show"/>
+      </xpath>
       <xpath expr="//field[@name='retention_amount']" position="after">
         <field name="advance_recovery" optional="show"/>
       </xpath>

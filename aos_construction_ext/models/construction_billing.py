@@ -38,6 +38,13 @@ class ConstructionRABilling(models.Model):
                     record._certificate_series_domain(), order='ra_number desc',
                     limit=1)
                 record.ra_number = (previous.ra_number or 0) + 1
+        # A certificate normally starts as a draft and counts for nobody,
+        # but one imported or duplicated straight into an approved state
+        # lands in the middle of a series that has already been counted.
+        confirmed = records.filtered(lambda c: c.state in CONFIRMED_STATES)
+        if confirmed:
+            self._sync_cumulative_totals(
+                confirmed._cumulative_peers() - confirmed)
         return records
 
     # ------------------------------------------------------------------
@@ -74,13 +81,14 @@ class ConstructionRABilling(models.Model):
     #: one entered out of order reads a later certificate's total as though
     #: it came first. This one stops at this certificate's own date.
     #:
-    #: Unstored on purpose. It is a figure about other records, and a stored
-    #: one would be written when this certificate was saved and never again
-    #: -- approving an earlier certificate afterwards would leave it stale,
-    #: which is the fault `previous_billed` already carries.
+    #: Stored, so the certificate list can sum it per project and sort on
+    #: it. That is the only reason: a figure read off other records cannot
+    #: be kept correct by `depends` alone, because nothing on this record
+    #: changes when a neighbour is approved. `_sync_cumulative_totals`
+    #: below is what keeps it honest.
     cumulative_total = fields.Monetary(
         string='Cumulative Total', compute='_compute_cumulative_total',
-        currency_field='currency_id',
+        store=True, currency_field='currency_id',
         help='The total of every approved certificate in this series dated '
              'before this one. A client certificate counts the project\'s '
              'client certificates, a subcontractor certificate its own '
@@ -101,6 +109,63 @@ class ConstructionRABilling(models.Model):
                     ('billing_date', '<', certificate.billing_date),
                 ])
             certificate.cumulative_total = sum(earlier.mapped('total_amount'))
+
+    #: What this certificate changing could move. Not only the ones after
+    #: it: a certificate moved to an earlier date, or off this project
+    #: altogether, leaves the series it came from needing a recount too, so
+    #: the peers are collected before the write as well as after.
+    def _cumulative_peers(self):
+        peers = self.browse()
+        for certificate in self:
+            if not certificate.project_id:
+                continue
+            domain = [
+                ('project_id', '=', certificate.project_id.id),
+                ('billing_type', '=', certificate.billing_type),
+            ]
+            if certificate.billing_type == 'subcontractor':
+                domain.append(
+                    ('subcontract_id', '=', certificate.subcontract_id.id))
+            peers |= self.search(domain)
+        return peers
+
+    #: Recount the series this certificate belongs to.
+    #:
+    #: `depends` cannot express "every certificate in this series dated
+    #: after me", so approving one would otherwise leave the ones after it
+    #: reading a total that no longer matches. Invalidate first: the stored
+    #: value is in the cache, and the compute would otherwise be skipped as
+    #: already up to date.
+    def _sync_cumulative_totals(self, peers):
+        peers = peers.exists()
+        if not peers:
+            return
+        peers.invalidate_recordset(['cumulative_total'])
+        peers._compute_cumulative_total()
+        peers.flush_recordset(['cumulative_total'])
+
+    #: Fields that move somebody else's cumulative total. `line_ids` is in
+    #: there because the total is summed from the lines, so editing an
+    #: approved certificate's quantities changes what the ones after it
+    #: have to carry.
+    _CUMULATIVE_TRIGGERS = frozenset({
+        'state', 'billing_date', 'project_id', 'billing_type',
+        'subcontract_id', 'line_ids',
+    })
+
+    def write(self, vals):
+        moves_series = bool(self._CUMULATIVE_TRIGGERS & set(vals))
+        before = self._cumulative_peers() if moves_series else self.browse()
+        result = super().write(vals)
+        if moves_series:
+            self._sync_cumulative_totals(before | self._cumulative_peers())
+        return result
+
+    def unlink(self):
+        peers = self._cumulative_peers() - self
+        result = super().unlink()
+        self._sync_cumulative_totals(peers)
+        return result
 
     # ------------------------------------------------------------------
     # Quantities past the contract
