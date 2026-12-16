@@ -130,6 +130,27 @@
         <field name="previous_cumulative_total" readonly="1"/>
       </xpath>
 
+      <!-- The total in red when the three cumulative figures stop
+           reconciling. Two copies of the field rather than one, because a
+           form field's colour is fixed in the arch and cannot be decided
+           per record the way a list row's can: the plain one hides when
+           the figures disagree and the red one takes its place. The label
+           follows whichever is showing, so the summary reads the same
+           either way.
+
+           Both xpaths below resolve to the base field, not to the copy:
+           they are matched in the order they are written, and the copy
+           does not exist until the second one has run. -->
+      <xpath expr="//field[@name='total_amount']" position="attributes">
+        <attribute name="invisible">cumulative_mismatch</attribute>
+      </xpath>
+      <xpath expr="//field[@name='total_amount']" position="after">
+        <field name="cumulative_mismatch" invisible="1"/>
+        <field name="total_amount" class="text-danger fw-bold" readonly="1"
+               invisible="not cumulative_mismatch"
+               help="This does not match the cumulative disbursement less the previous cumulative total. Check the quantities on this certificate and on the ones before it."/>
+      </xpath>
+
       <!-- Odoo 19 refuses @string as an xpath selector, and the field is
            unique on the form, so it is the anchor. Last in the summary:
            this figure includes the certificate it is on and is already

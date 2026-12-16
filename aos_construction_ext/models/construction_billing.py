@@ -147,6 +147,40 @@ class ConstructionRABilling(models.Model):
                 certificate.cumulative_disbursement_gross
                 * (1.0 - (certificate.retention_percent or 0.0) / 100.0))
 
+    #: The three cumulative figures have to agree: what the contract has
+    #: come to including this certificate, less what it had come to before
+    #: it, is what this certificate adds -- and that is its own total.
+    #: They are measured along different routes, though. The cumulative
+    #: figure is read off this certificate's lines, the previous one off
+    #: the earlier certificates' totals, and the certificate's total off
+    #: its own lines' current quantities, so a quantity mistyped on an
+    #: earlier sheet, a line dropped, or a certificate left out of the
+    #: series shows up here as the three no longer reconciling.
+    #:
+    #: Said in red on the total rather than refused: the figures are
+    #: argued on site before they are agreed, and a certificate is allowed
+    #: to sit in draft not adding up. It is the surveyor who has to see it.
+    cumulative_mismatch = fields.Boolean(
+        string='Cumulative Mismatch',
+        compute='_compute_cumulative_mismatch',
+        help='The total does not match the cumulative disbursement less '
+             'the previous cumulative total. Check the quantities on this '
+             'certificate and on the ones before it.')
+
+    @api.depends('total_amount', 'cumulative_disbursement_gross',
+                 'previous_cumulative_total', 'currency_id')
+    def _compute_cumulative_mismatch(self):
+        for certificate in self:
+            expected = (certificate.cumulative_disbursement_gross
+                        - certificate.previous_cumulative_total)
+            # Compared at the currency's own rounding: these are three
+            # sums of rounded money, and the last piastre of one of them
+            # is not a mistake worth shouting about.
+            rounding = certificate.currency_id.rounding or 0.01
+            certificate.cumulative_mismatch = bool(float_compare(
+                certificate.total_amount, expected,
+                precision_rounding=rounding))
+
     #: What this certificate changing could move. Not only the ones after
     #: it: a certificate moved to an earlier date, or off this project
     #: altogether, leaves the series it came from needing a recount too, so

@@ -4281,6 +4281,30 @@ msgid "Gross Cumulative Disbursement"
 msgstr "إجمالي التراكمي في المستخلص الحالي"
 
 #. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__cumulative_mismatch
+msgid "Cumulative Mismatch"
+msgstr "التراكمي مش مظبوط"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_mismatch
+msgid ""
+"The total does not match the cumulative disbursement less the previous "
+"cumulative total. Check the quantities on this certificate and on the ones "
+"before it."
+msgstr ""
+"الإجمالي مش مساوي لإجمالي التراكمي في المستخلص الحالي ناقص الإجمالي "
+"التراكمي السابق. راجع الكميات على المستخلص ده وعلى اللي قبله."
+
+#. module: aos_construction_ext
+#: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
+msgid ""
+"This does not match the cumulative disbursement less the previous cumulative "
+"total. Check the quantities on this certificate and on the ones before it."
+msgstr ""
+"الرقم ده مش مساوي لإجمالي التراكمي في المستخلص الحالي ناقص الإجمالي "
+"التراكمي السابق. راجع الكميات على المستخلص ده وعلى اللي قبله."
+
+#. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
 msgid ""
 "Every item's cumulative quantity at its rate and its disbursement "
