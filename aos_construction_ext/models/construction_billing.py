@@ -105,29 +105,47 @@ class ConstructionRABilling(models.Model):
     #: date in one pass, and it stays right even where an item first
     #: appears on a later certificate carrying quantities from before.
     #:
-    #: Net of retention. The contract holds a share of every certificate
-    #: back until the works are handed over, so the figure released to date
-    #: is the disbursement to date less that share. The percentage is the
-    #: one typed on this certificate and it is applied to the whole
-    #: cumulative figure, not only to this period: `retention_amount`
-    #: beside it withholds against this certificate alone, and the two
-    #: would disagree on the running figure if this one deducted the same
-    #: amount twice over.
+    #: Before retention: everything measured to date at its rate and its
+    #: released share, and nothing taken off it. This is the figure the
+    #: summary opens on -- what the contract has earned to date is read
+    #: first, and the deductions below it are then argued against it.
+    cumulative_disbursement_gross = fields.Monetary(
+        string='Gross Cumulative Disbursement', currency_field='currency_id',
+        compute='_compute_cumulative_disbursement_gross', store=True,
+        help='Every item\'s cumulative quantity at its rate and its '
+             'disbursement percentage, added up: what this contract has '
+             'come to on this certificate and the ones before it, before '
+             'any retention is held back.')
+
+    @api.depends('line_ids.disbursement_cumulative')
+    def _compute_cumulative_disbursement_gross(self):
+        for certificate in self:
+            certificate.cumulative_disbursement_gross = sum(
+                certificate.line_ids.mapped('disbursement_cumulative'))
+
+    #: The same figure net of retention, and the last line of the summary.
+    #: The contract holds a share of every certificate back until the works
+    #: are handed over, so what has actually been let go of is the gross
+    #: above less that share.
+    #:
+    #: The percentage is the one typed on this certificate and it is
+    #: applied to the whole cumulative figure, not only to this period:
+    #: `retention_amount` beside it withholds against this certificate
+    #: alone, and the two would disagree on the running figure if this one
+    #: deducted the same amount twice over.
     cumulative_disbursement_total = fields.Monetary(
         string='Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_total', store=True,
-        help='Every item\'s cumulative quantity at its rate and its '
-             'disbursement percentage, added up and taken net of the '
-             'retention percentage: what has been released on this contract '
-             'to date, this certificate included.')
+        help='The gross cumulative disbursement taken net of the retention '
+             'percentage: what has been released on this contract to date, '
+             'this certificate included.')
 
-    @api.depends('line_ids.disbursement_cumulative', 'retention_percent')
+    @api.depends('cumulative_disbursement_gross', 'retention_percent')
     def _compute_cumulative_disbursement_total(self):
         for certificate in self:
-            released = sum(
-                certificate.line_ids.mapped('disbursement_cumulative'))
-            certificate.cumulative_disbursement_total = released * (
-                1.0 - (certificate.retention_percent or 0.0) / 100.0)
+            certificate.cumulative_disbursement_total = (
+                certificate.cumulative_disbursement_gross
+                * (1.0 - (certificate.retention_percent or 0.0) / 100.0))
 
     #: What this certificate changing could move. Not only the ones after
     #: it: a certificate moved to an earlier date, or off this project

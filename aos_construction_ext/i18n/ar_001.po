@@ -4269,13 +4269,27 @@ msgstr "إجمالي الصرف التراكمي"
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
 msgid ""
+"The gross cumulative disbursement taken net of the retention percentage: "
+"what has been released on this contract to date, this certificate included."
+msgstr ""
+"إجمالي التراكمي في المستخلص الحالي بعد خصم نسبة المحتجز: اللي اتصرف على "
+"المقاولة دي لحد دلوقتي شامل المستخلص ده."
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
+msgid "Gross Cumulative Disbursement"
+msgstr "إجمالي التراكمي في المستخلص الحالي"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
+msgid ""
 "Every item's cumulative quantity at its rate and its disbursement "
-"percentage, added up and taken net of the retention percentage: what has "
-"been released on this contract to date, this certificate included."
+"percentage, added up: what this contract has come to on this certificate "
+"and the ones before it, before any retention is held back."
 msgstr ""
 "الكمية التراكمية لكل بند مضروبة في سعره وفي نسبة الصرف بتاعته، والناتج "
-"مجموع وبعد خصم نسبة المحتجز: اللي اتصرف على المقاولة دي لحد دلوقتي شامل "
-"المستخلص ده."
+"مجموع: اللي وصلت له المقاولة دي على المستخلص ده واللي قبله، قبل خصم أي "
+"محتجز."
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative

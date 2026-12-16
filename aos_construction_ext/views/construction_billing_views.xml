@@ -121,9 +121,12 @@
         <field name="disbursement_cumulative" readonly="1" optional="hide"/>
       </xpath>
       <!-- Above the total, not below it: the summary then reads in the
-           order the work happened. What the project had certified up to
-           here comes first, then what this certificate adds. -->
+           order the work happened. What the contract has come to on this
+           certificate opens it, then what the project had certified up to
+           here, then what this certificate adds. The gross figure leads
+           because every deduction under it is argued against it. -->
       <xpath expr="//field[@name='total_amount']" position="before">
+        <field name="cumulative_disbursement_gross" readonly="1"/>
         <field name="previous_cumulative_total" readonly="1"/>
       </xpath>
 
