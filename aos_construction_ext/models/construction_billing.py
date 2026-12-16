@@ -48,27 +48,6 @@ class ConstructionRABilling(models.Model):
         return records
 
     # ------------------------------------------------------------------
-    # Disbursement
-    # ------------------------------------------------------------------
-    #: What the certificate actually pays out. A certified item is not always
-    #: disbursed in full -- the contract, the authority or the cash position
-    #: releases a share of it -- and that share is set per item, because it
-    #: differs item by item. This is the sum of those shares, read alongside
-    #: the amount certified rather than in place of it: the deductions and
-    #: the net payable below still answer what the certificate is worth.
-    disbursement_total = fields.Monetary(
-        string='Total Disbursement', compute='_compute_disbursement_total',
-        store=True, currency_field='currency_id',
-        help='The sum of every item\'s disbursement: its amount taken at '
-             'the disbursement percentage set on the line.')
-
-    @api.depends('line_ids.disbursement_amount')
-    def _compute_disbursement_total(self):
-        for billing in self:
-            billing.disbursement_total = sum(
-                billing.line_ids.mapped('disbursement_amount'))
-
-    # ------------------------------------------------------------------
     # Cumulative total
     # ------------------------------------------------------------------
     #: What this series certified before today's certificate. A certificate
@@ -126,20 +105,29 @@ class ConstructionRABilling(models.Model):
     #: date in one pass, and it stays right even where an item first
     #: appears on a later certificate carrying quantities from before.
     #:
-    #: `disbursement_total` beside it is this certificate's own release,
-    #: the period's work only.
+    #: Net of retention. The contract holds a share of every certificate
+    #: back until the works are handed over, so the figure released to date
+    #: is the disbursement to date less that share. The percentage is the
+    #: one typed on this certificate and it is applied to the whole
+    #: cumulative figure, not only to this period: `retention_amount`
+    #: beside it withholds against this certificate alone, and the two
+    #: would disagree on the running figure if this one deducted the same
+    #: amount twice over.
     cumulative_disbursement_total = fields.Monetary(
         string='Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_total', store=True,
         help='Every item\'s cumulative quantity at its rate and its '
-             'disbursement percentage, added up: what has been released on '
-             'this contract to date, this certificate included.')
+             'disbursement percentage, added up and taken net of the '
+             'retention percentage: what has been released on this contract '
+             'to date, this certificate included.')
 
-    @api.depends('line_ids.disbursement_cumulative')
+    @api.depends('line_ids.disbursement_cumulative', 'retention_percent')
     def _compute_cumulative_disbursement_total(self):
         for certificate in self:
-            certificate.cumulative_disbursement_total = sum(
+            released = sum(
                 certificate.line_ids.mapped('disbursement_cumulative'))
+            certificate.cumulative_disbursement_total = released * (
+                1.0 - (certificate.retention_percent or 0.0) / 100.0)
 
     #: What this certificate changing could move. Not only the ones after
     #: it: a certificate moved to an earlier date, or off this project

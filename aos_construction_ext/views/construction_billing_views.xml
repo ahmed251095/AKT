@@ -128,14 +128,13 @@
       </xpath>
 
       <!-- Odoo 19 refuses @string as an xpath selector, and the field is
-           unique on the form, so it is the anchor. -->
+           unique on the form, so it is the anchor. Last in the summary:
+           this figure includes the certificate it is on and is already
+           net of the retention above it, so it reads as the running
+           figure the period's release has just been added to. The
+           cumulative total at the top of the summary stops short of its
+           certificate, which is why that one reads first. -->
       <xpath expr="//field[@name='net_payable']" position="after">
-        <field name="disbursement_total" readonly="1"/>
-        <!-- After it, not before: this one includes the certificate it is
-             on, so it reads as the running figure the period's release
-             has just been added to. The cumulative total at the top of
-             the summary stops short of its certificate, which is why that
-             one reads first and this one last. -->
         <field name="cumulative_disbursement_total" readonly="1"/>
       </xpath>
 

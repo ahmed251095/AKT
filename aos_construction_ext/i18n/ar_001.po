@@ -4105,11 +4105,6 @@ msgid "The subcontractor rate for \"%(item)s\" is %(rate)s, above the %(budget)s
 msgstr "سعر المقاول لـ \"%(item)s\" هو %(rate)s، وهو أعلى من %(budget)s التي سُعّر البند على أساسها.\nإما أن تفاوض على خفض السعر، أو تصحح تكلفة البند في المقايسة إذا كان التقدير خاطئاً."
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__disbursement_total
-msgid "The sum of every item's disbursement: its amount taken at the disbursement percentage set on the line."
-msgstr "مجموع الصرف لكل البنود: مبلغ كل بند مضروب في نسبة الصرف المكتوبة على سطره."
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_account_payment__construction_tender_id
 msgid "The tender whose conditions booklet this payment pays for. Settling the payment marks the booklet as purchased."
 msgstr "المناقصة التي تُسدَّد بهذه الدفعة قيمة كراسة شروطها. تسوية الدفعة تُعلّم الكراسة كمُشتراة."
@@ -4275,11 +4270,12 @@ msgstr "إجمالي الصرف التراكمي"
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
 msgid ""
 "Every item's cumulative quantity at its rate and its disbursement "
-"percentage, added up: what has been released on this contract to date, this "
-"certificate included."
+"percentage, added up and taken net of the retention percentage: what has "
+"been released on this contract to date, this certificate included."
 msgstr ""
 "الكمية التراكمية لكل بند مضروبة في سعره وفي نسبة الصرف بتاعته، والناتج "
-"مجموع: اللي اتصرف على المقاولة دي لحد دلوقتي شامل المستخلص ده."
+"مجموع وبعد خصم نسبة المحتجز: اللي اتصرف على المقاولة دي لحد دلوقتي شامل "
+"المستخلص ده."
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
@@ -4292,11 +4288,6 @@ msgid ""
 "The cumulative quantity at this item's rate, taken at its disbursement "
 "percentage."
 msgstr "الكمية التراكمية بسعر البند، مأخوذة بنسبة الصرف بتاعته."
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__disbursement_total
-msgid "Total Disbursement"
-msgstr "إجمالي الصرف"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_labour_line__total_hours
