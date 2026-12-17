@@ -4750,3 +4750,13 @@ msgstr "إجمالي %(bill)s"
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
 msgid "Re-order by bill"
 msgstr "رتّب حسب المقايسة"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__boq_count
+msgid "Bills Picked"
+msgstr "عدد المقايسات"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__boq_count
+msgid "How many bills this certificate is measured against."
+msgstr "المستخلص ده متقاس على كام مقايسة."

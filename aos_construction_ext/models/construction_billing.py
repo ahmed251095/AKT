@@ -628,6 +628,22 @@ class ConstructionRABillingLayout(models.Model):
     #: Bill headings and bill totals: the lines that are not work.
     SCAFFOLDING = ('line_section', 'line_subtotal')
 
+    #: How many bills the certificate is measured against.
+    #:
+    #: Counted into a field because the form has to ask the question and
+    #: cannot count for itself: the client evaluates a view's `invisible`
+    #: with a small Python of its own that has no `len`, so `len(boq_ids)`
+    #: compiles, loads, and then takes the whole form down the first time
+    #: it is rendered.
+    boq_count = fields.Integer(
+        string='Bills Picked', compute='_compute_boq_count',
+        help='How many bills this certificate is measured against.')
+
+    @api.depends('boq_ids')
+    def _compute_boq_count(self):
+        for certificate in self:
+            certificate.boq_count = len(certificate.boq_ids)
+
     def _relayout_lines(self):
         """Order the lines bill by bill, each headed and footed.
 
