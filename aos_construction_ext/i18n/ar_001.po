@@ -4220,6 +4220,7 @@ msgstr "للإصدار"
 #. module: aos_construction_ext
 #. odoo-python
 #: code:addons/aos_construction_ext/controllers/main.py:0
+#: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
 msgid "Total"
 msgstr "الإجمالي"
 

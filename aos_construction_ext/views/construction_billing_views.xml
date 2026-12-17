@@ -117,8 +117,10 @@
         <field name="disbursement_percent" optional="show"/>
         <field name="disbursement_percent_remaining" readonly="1"
                optional="hide"/>
-        <field name="disbursement_amount" readonly="1" optional="show"/>
-        <field name="disbursement_cumulative" readonly="1" optional="hide"/>
+        <field name="disbursement_amount" readonly="1" optional="show"
+               sum="Total"/>
+        <field name="disbursement_cumulative" readonly="1" optional="hide"
+               sum="Total"/>
       </xpath>
       <!-- Above the total, not below it: the summary then reads in the
            order the work happened. What the contract has come to on this
@@ -167,7 +169,18 @@
            rest only widen the table past the form; which handful it is
            differs by project, so the choice is the surveyor's rather than
            ours. `optional` is all the base sheet was missing - the columns
-           themselves are unchanged, and all of them still start shown. -->
+           themselves are unchanged, and all of them still start shown.
+
+           A total is footed under each column a total can be read off.
+           The percentages are left without one: a column of shares adds
+           up to a number that is no share of anything, and a sheet of
+           sixteen items would foot its progress at 1,600%. The unit rate
+           is left out for the same reason; rates are not added, they are
+           what the quantities are multiplied by, and `amount` already
+           foots what they come to. The quantities are footed although the
+           sheet mixes metres, cubic metres and kilogrammes: the figure is
+           a tally of what was measured, read per item against the column
+           above it rather than as one quantity. -->
       <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_id']"
              position="attributes">
         <attribute name="optional">show</attribute>
@@ -191,22 +204,27 @@
       <xpath expr="//field[@name='line_ids']/list/field[@name='boq_qty']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='qty_previous']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='qty_current']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='qty_cumulative']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='qty_remaining']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='progress_percent']"
              position="attributes">
@@ -219,6 +237,7 @@
       <xpath expr="//field[@name='line_ids']/list/field[@name='amount']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='notes']" position="attributes">
         <attribute name="readonly">state in ('approved', 'invoiced', 'paid')</attribute>
