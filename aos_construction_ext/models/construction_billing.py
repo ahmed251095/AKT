@@ -50,6 +50,38 @@ class ConstructionRABilling(models.Model):
         return records
 
     # ------------------------------------------------------------------
+    # What is actually payable
+    # ------------------------------------------------------------------
+    #: The net payable is struck against the disbursement, not against
+    #: the total.
+    #:
+    #: The total is this period's quantities at their rates -- what the
+    #: surveyor measured on site. The disbursement is what the contract
+    #: owes for it, read off the cumulative series: everything released
+    #: to date less everything the earlier certificates claimed. It is
+    #: the second that is paid, and it is the second the invoice is drawn
+    #: for, so it is the second the deductions come off.
+    #:
+    #: Only the net payable moves. The total stays what was measured and
+    #: the retention stays struck against it, which is what the contract
+    #: says to withhold; where the two bases differ the certificate shows
+    #: both figures and the difference is argued on the sheet.
+    #:
+    #: The full `depends` is restated and not only what this adds: Odoo
+    #: reads the dependencies off the last definition of the method, so
+    #: anything left out here stops triggering the recompute at all.
+    @api.depends('line_ids.amount', 'disbursement_total', 'previous_billed',
+                 'retention_percent', 'advance_recovery', 'other_deductions')
+    def _compute_amounts(self):
+        super()._compute_amounts()
+        for certificate in self:
+            certificate.net_payable = (
+                certificate.disbursement_total
+                - certificate.retention_amount
+                - certificate.advance_recovery
+                - certificate.other_deductions)
+
+    # ------------------------------------------------------------------
     # The invoice says what the certificate says
     # ------------------------------------------------------------------
     #: One line, for the certificate.
@@ -177,7 +209,7 @@ class ConstructionRABilling(models.Model):
     net_amount = fields.Monetary(help='Total Amount')
     retention_amount = fields.Monetary(help='Total Amount × Retention %')
     net_payable = fields.Monetary(
-        help='Total Amount - Retention Amount - Advance Recovery '
+        help='Total Disbursement - Retention Amount - Advance Recovery '
              '- Other Deductions')
 
     # ------------------------------------------------------------------
