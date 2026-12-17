@@ -196,7 +196,12 @@
         <field name="cumulative_mismatch" invisible="1"/>
         <field name="total_amount" class="text-danger fw-bold" readonly="1"
                invisible="not cumulative_mismatch"
-               help="This does not match the cumulative disbursement less the previous cumulative total. Check the quantities on this certificate and on the ones before it."/>
+               help="This does not match the total disbursement. Check the quantities on this certificate and on the ones before it."/>
+        <!-- Directly under the total, because the two are read against
+             each other: the same period measured off its own lines and
+             off the cumulative series. This one is what the invoice is
+             drawn for. -->
+        <field name="disbursement_total" readonly="1"/>
       </xpath>
 
       <!-- Odoo 19 refuses @string as an xpath selector, and the field is

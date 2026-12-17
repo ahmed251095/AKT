@@ -4243,15 +4243,6 @@ msgid "Cumulative Mismatch"
 msgstr "التراكمي مش مظبوط"
 
 #. module: aos_construction_ext
-#: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
-msgid ""
-"This does not match the cumulative disbursement less the previous cumulative "
-"total. Check the quantities on this certificate and on the ones before it."
-msgstr ""
-"الرقم ده مش مساوي لإجمالي التراكمي في المستخلص الحالي ناقص الإجمالي "
-"التراكمي السابق. راجع الكميات على المستخلص ده وعلى اللي قبله."
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__cumulative_display
 msgid "Cumulative Disbursement"
@@ -4649,8 +4640,8 @@ msgstr "⁦إجمالي التراكمي في المستخلص الحالي × (
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_mismatch
-msgid "Total Amount ≠ Gross Cumulative Disbursement - Previous Cumulative Total"
-msgstr "⁦الإجمالي ≠ إجمالي التراكمي في المستخلص الحالي - الإجمالي التراكمي السابق⁩"
+msgid "Total Amount ≠ Total Disbursement"
+msgstr "⁦الإجمالي ≠ إجمالي الصرف⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__over_contract_warning
@@ -4760,3 +4751,34 @@ msgstr "عدد المقايسات"
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__boq_count
 msgid "How many bills this certificate is measured against."
 msgstr "المستخلص ده متقاس على كام مقايسة."
+
+#. module: aos_construction_ext
+#. odoo-python
+#: code:addons/aos_construction_ext/models/construction_billing.py:0
+msgid "Not Due for Disbursement"
+msgstr "غير مستحق الصرف"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__disbursement_total
+msgid "Total Disbursement"
+msgstr "إجمالي الصرف"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__disbursement_total
+msgid "Gross Cumulative Disbursement - Previous Cumulative Total"
+msgstr "⁦إجمالي التراكمي في المستخلص الحالي - الإجمالي التراكمي السابق⁩"
+
+#. module: aos_construction_ext
+#. odoo-python
+#: code:addons/aos_construction_ext/models/construction_billing.py:0
+msgid "Payment Certificate"
+msgstr "مستخلص"
+
+#. module: aos_construction_ext
+#: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
+msgid ""
+"This does not match the total disbursement. Check the quantities on this "
+"certificate and on the ones before it."
+msgstr ""
+"الرقم ده مش مساوي لإجمالي الصرف. راجع الكميات على المستخلص ده وعلى اللي "
+"قبله."

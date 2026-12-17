@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo import api, fields, models, Command
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare, float_round
 
 from .approval_lock import refuse, typed_fields
@@ -48,6 +48,108 @@ class ConstructionRABilling(models.Model):
         return records
 
     # ------------------------------------------------------------------
+    # The invoice says what the certificate says
+    # ------------------------------------------------------------------
+    #: One line, for the certificate.
+    #:
+    #: The base billed the certificate item by item, and that is not what
+    #: a certificate is paid against: the contract pays a certificate as
+    #: a whole, for a period, at a figure argued and signed off before it
+    #: reaches accounting. Billing the items again re-opens that argument
+    #: in the ledger, where a rate typed in the wrong column becomes a
+    #: posted entry. The items are already on the certificate, which is
+    #: the document the invoice refers to.
+    #:
+    #: Priced at `disbursement_total` rather than at `total_amount`: the
+    #: expected figure is read off the cumulative series, so it carries
+    #: what the earlier certificates have already been paid. The total
+    #: beside it is this period's measurements taken on their own, and
+    #: the two are shown together on the certificate precisely so the
+    #: difference is argued there and not here.
+    #:
+    #: The deductions the base appends -- retention, advance recovery,
+    #: other deductions -- are left exactly as they are. They are the
+    #: certificate's own figures and they are struck against this line.
+    def action_create_account_move(self):
+        self.ensure_one()
+        if self.state != 'approved':
+            raise UserError(self.env._('Approve the certificate first.'))
+        if self.move_id:
+            return self.action_view_account_move()
+
+        analytic_distribution = self.project_id._get_analytic_distribution()
+        invoice_lines = [Command.create({
+            'product_id': self._certificate_product().id,
+            'name': self.display_name,
+            'quantity': 1.0,
+            'price_unit': self.disbursement_total,
+            'tax_ids': [Command.set(self.tax_ids.ids)],
+            'analytic_distribution': analytic_distribution,
+        })]
+        # Negative commercial lines, the way the base writes them: the
+        # deduction is on the invoice to be read, not netted off in
+        # silence.
+        deductions = [
+            (self.env._('Retention Deduction'), self.retention_amount),
+            (self.env._('Advance Recovery'), self.advance_recovery),
+            (self.env._('Other Deductions'), self.other_deductions),
+        ]
+        for label, amount in deductions:
+            if amount:
+                invoice_lines.append(Command.create({
+                    'product_id': self._certificate_product().id,
+                    'name': label, 'quantity': 1.0, 'price_unit': -amount,
+                    'analytic_distribution': analytic_distribution,
+                }))
+
+        move = self.env['account.move'].create({
+            'move_type': ('out_invoice' if self.billing_type == 'customer'
+                          else 'in_invoice'),
+            'partner_id': self.partner_id.id,
+            'invoice_date': self.billing_date,
+            'invoice_origin': self.ref,
+            'currency_id': self.currency_id.id,
+            'construction_project_id': self.project_id.id,
+            'construction_billing_id': self.id,
+            'construction_subcontract_id': self.subcontract_id.id,
+            'invoice_payment_term_id': (
+                self.subcontract_id.payment_term_id.id
+                if self.subcontract_id else False),
+            'invoice_line_ids': invoice_lines,
+        })
+        self.write({'move_id': move.id, 'state': 'invoiced'})
+        return self.action_view_account_move()
+
+    #: The product every certificate invoice is billed under.
+    #:
+    #: Created on first use rather than asked for in the settings: there
+    #: is one right answer and nobody needs to choose it. Carried by an
+    #: xmlid so a second call finds the one already made instead of
+    #: filling the catalogue with duplicates, and so renaming it in the
+    #: product list does not quietly make a new one.
+    def _certificate_product(self):
+        product = self.env.ref(
+            'aos_construction_ext.product_payment_certificate',
+            raise_if_not_found=False)
+        if product:
+            return product
+        product = self.env['product.product'].create({
+            'name': self.env._('Payment Certificate'),
+            'type': 'service',
+            'purchase_ok': True,
+            'sale_ok': False,
+            'invoice_policy': 'order',
+        })
+        self.env['ir.model.data'].create({
+            'name': 'product_payment_certificate',
+            'module': 'aos_construction_ext',
+            'model': 'product.product',
+            'res_id': product.id,
+            'noupdate': True,
+        })
+        return product
+
+    # ------------------------------------------------------------------
     # Formulas on the tooltip
     # ------------------------------------------------------------------
     # Every figure the certificate works out carries its own formula as
@@ -75,50 +177,6 @@ class ConstructionRABilling(models.Model):
     net_payable = fields.Monetary(
         help='Total Amount - Retention Amount - Advance Recovery '
              '- Other Deductions')
-
-    # ------------------------------------------------------------------
-    # What the certificate is worth
-    # ------------------------------------------------------------------
-    #: The certificate totals what is being released, not what was
-    #: measured. The base multiplied the period's quantity by the rate and
-    #: stopped there; a certified item is not always released in full,
-    #: though, and the share that is -- set per item, because it differs
-    #: item by item -- is what the contract actually owes on this
-    #: certificate. Set against it is whatever the earlier periods were
-    #: already paid above that share. Both halves are `disbursement_due`
-    #: on the line, so the total is simply its footing.
-    #:
-    #: Everything the base hangs off the total follows it down: the
-    #: retention is withheld against what is owed, and so is the net
-    #: payable. The three are recomputed here rather than left to the
-    #: base, because the base read them off a total it had just set
-    #: itself.
-    #:
-    #: `amount` on the line is untouched and still says what the item was
-    #: measured at. The two are read side by side on the sheet, and the
-    #: difference between their footings is what the contract is holding
-    #: back from this period.
-    #:
-    #: The full `depends` is restated and not only the line this adds:
-    #: Odoo reads the dependencies off the last definition of the method,
-    #: so anything left out here stops triggering the recompute at all.
-    @api.depends('line_ids.amount', 'line_ids.disbursement_due',
-                 'previous_billed', 'retention_percent', 'advance_recovery',
-                 'other_deductions')
-    def _compute_amounts(self):
-        super()._compute_amounts()
-        for certificate in self:
-            certificate.total_amount = sum(
-                certificate.line_ids.mapped('disbursement_due'))
-            certificate.net_amount = certificate.total_amount
-            certificate.retention_amount = (
-                certificate.net_amount * certificate.retention_percent
-                / 100.0)
-            certificate.net_payable = (
-                certificate.net_amount
-                - certificate.retention_amount
-                - certificate.advance_recovery
-                - certificate.other_deductions)
 
     # ------------------------------------------------------------------
     # Cumulative total
@@ -211,6 +269,33 @@ class ConstructionRABilling(models.Model):
                 certificate.cumulative_disbursement_gross
                 * (1.0 - (certificate.retention_percent or 0.0) / 100.0))
 
+    # ------------------------------------------------------------------
+    # What the certificate should come to
+    # ------------------------------------------------------------------
+    #: What this certificate is worth read off the cumulative figures
+    #: rather than off its own lines: everything released on the contract
+    #: to date, less everything the earlier certificates came to. What is
+    #: left is this period's share of it.
+    #:
+    #: `total_amount` beside it is the same period measured the other way
+    #: -- this period's quantities at their rates, item by item. The two
+    #: answer the same question from opposite ends of the series, which
+    #: is why they are read together: where they disagree, a quantity or
+    #: a certificate in the series is wrong, and the total says so in red.
+    #:
+    #: This is the figure the invoice is drawn for.
+    disbursement_total = fields.Monetary(
+        string='Total Disbursement', compute='_compute_disbursement_total',
+        store=True, currency_field='currency_id',
+        help='Gross Cumulative Disbursement - Previous Cumulative Total')
+
+    @api.depends('cumulative_disbursement_gross', 'previous_cumulative_total')
+    def _compute_disbursement_total(self):
+        for certificate in self:
+            certificate.disbursement_total = (
+                certificate.cumulative_disbursement_gross
+                - certificate.previous_cumulative_total)
+
     #: The three cumulative figures have to agree: what the contract has
     #: come to including this certificate, less what it had come to before
     #: it, is what this certificate adds -- and that is its own total.
@@ -227,15 +312,12 @@ class ConstructionRABilling(models.Model):
     cumulative_mismatch = fields.Boolean(
         string='Cumulative Mismatch',
         compute='_compute_cumulative_mismatch',
-        help='Total Amount ≠ Gross Cumulative Disbursement '
-             '- Previous Cumulative Total')
+        help='Total Amount ≠ Total Disbursement')
 
-    @api.depends('total_amount', 'cumulative_disbursement_gross',
-                 'previous_cumulative_total', 'currency_id')
+    @api.depends('total_amount', 'disbursement_total', 'currency_id')
     def _compute_cumulative_mismatch(self):
         for certificate in self:
-            expected = (certificate.cumulative_disbursement_gross
-                        - certificate.previous_cumulative_total)
+            expected = certificate.disbursement_total
             # Compared at the currency's own rounding: these are three
             # sums of rounded money, and the last piastre of one of them
             # is not a mistake worth shouting about.
