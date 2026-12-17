@@ -1,10 +1,12 @@
-"""Recount every certificate at the disbursement percentage.
+"""Recount every certificate on what it releases.
 
 The total is now the period's quantity at the rate at the item's
-disbursement percentage, where it used to stop at the rate. The columns
-are already full of the old figures and Odoo will not revisit them: it
-recomputes a stored field when it first creates the column and never
-again, so a changed formula moves the code and leaves the numbers.
+disbursement percentage, plus the previous quantity at the rate at the
+share earlier periods held back, where it used to be the period at the
+rate and nothing else. The columns are already full of the old figures
+and Odoo will not revisit them: it recomputes a stored field when it
+first creates the column and never again, so a changed formula moves the
+code and leaves the numbers.
 
 Four figures move together -- the total, the net, the retention and the
 net payable -- because each of the last three is read off the one before
@@ -77,5 +79,5 @@ def migrate(cr, version):
 
     _recount(certificates, CUMULATIVE, '_compute_previous_cumulative_total')
 
-    _logger.info('aos_construction_ext: recounted %s certificates at the '
-                 'disbursement percentage.', len(certificates))
+    _logger.info('aos_construction_ext: recounted %s certificates on '
+                 'what they release.', len(certificates))

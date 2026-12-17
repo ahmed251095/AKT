@@ -55,9 +55,9 @@ class ConstructionRABilling(models.Model):
     #: stopped there; a certified item is not always released in full,
     #: though, and the share that is -- set per item, because it differs
     #: item by item -- is what the contract actually owes on this
-    #: certificate. So the total is the period's quantity at the rate at
-    #: the disbursement percentage, which is `disbursement_amount` already
-    #: on every line.
+    #: certificate. Owed with it is whatever earlier periods held back on
+    #: the item and this one lets go of. Both halves are `disbursement_due`
+    #: on the line, so the total is simply its footing.
     #:
     #: Everything the base hangs off the total follows it down: the
     #: retention is withheld against what is owed, and so is the net
@@ -73,14 +73,14 @@ class ConstructionRABilling(models.Model):
     #: The full `depends` is restated and not only the line this adds:
     #: Odoo reads the dependencies off the last definition of the method,
     #: so anything left out here stops triggering the recompute at all.
-    @api.depends('line_ids.amount', 'line_ids.disbursement_amount',
+    @api.depends('line_ids.amount', 'line_ids.disbursement_due',
                  'previous_billed', 'retention_percent', 'advance_recovery',
                  'other_deductions')
     def _compute_amounts(self):
         super()._compute_amounts()
         for certificate in self:
             certificate.total_amount = sum(
-                certificate.line_ids.mapped('disbursement_amount'))
+                certificate.line_ids.mapped('disbursement_due'))
             certificate.net_amount = certificate.total_amount
             certificate.retention_amount = (
                 certificate.net_amount * certificate.retention_percent
@@ -667,6 +667,37 @@ class ConstructionRABillingLine(models.Model):
         for line in self:
             line.disbursement_amount = \
                 line.amount * line.disbursement_percent / 100.0
+
+    #: What the item is owed on this certificate: the period's work at the
+    #: released share, plus the share that was held back on the work
+    #: measured before it.
+    #:
+    #: The second half is the holdback coming loose. An item released at
+    #: 90 left a tenth of every earlier period behind it unpaid; releasing
+    #: it means paying that tenth on the quantity already measured, which
+    #: is the previous quantity at the rate at the share that was withheld
+    #: -- a hundred less the released one. An item on its first
+    #: certificate has no previous quantity, so the half is zero and the
+    #: line is simply its period at its share.
+    #:
+    #: The percentage is the one typed on this line, used for both halves:
+    #: what is being released this period, and what is being let go of
+    #: from the periods before it.
+    disbursement_due = fields.Monetary(
+        string='Disbursement Due', compute='_compute_disbursement_due',
+        store=True, currency_field='currency_id',
+        help='This period\'s work at the disbursement percentage, plus the '
+             'previous quantity at the rate at the share that was held '
+             'back. This is what the certificate totals.')
+
+    @api.depends('qty_current', 'qty_previous', 'unit_rate',
+                 'disbursement_percent')
+    def _compute_disbursement_due(self):
+        for line in self:
+            released = line.disbursement_percent / 100.0
+            line.disbursement_due = (
+                line.qty_current * line.unit_rate * released
+                + line.qty_previous * line.unit_rate * (1.0 - released))
 
     #: The same share taken on everything measured on the item to date
     #: rather than on the period alone. `amount` above is this period's

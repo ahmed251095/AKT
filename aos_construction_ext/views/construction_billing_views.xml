@@ -119,6 +119,12 @@
                optional="hide"/>
         <field name="disbursement_amount" readonly="1" optional="show"
                sum="Total"/>
+        <!-- What the certificate actually totals: this period at the
+             share, plus the share earlier periods held back. Shown, not
+             tucked into the picker, because the summary's total is its
+             footing and the sheet should say where that came from. -->
+        <field name="disbursement_due" readonly="1" optional="show"
+               sum="Total"/>
         <field name="disbursement_cumulative" readonly="1" optional="hide"
                sum="Total"/>
       </xpath>

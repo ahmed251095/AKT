@@ -1359,6 +1359,21 @@ msgid "Disbursement Amount"
 msgstr "مبلغ الصرف"
 
 #. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_due
+msgid "Disbursement Due"
+msgstr "المستحق للصرف"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_due
+msgid ""
+"This period's work at the disbursement percentage, plus the previous "
+"quantity at the rate at the share that was held back. This is what the "
+"certificate totals."
+msgstr ""
+"شغل الفترة دي بنسبة الصرف، زائد الكمية السابقة بسعر الوحدة بالنسبة اللي "
+"اتحجزت قبل كده. ده اللي المستخلص بيجمعه."
+
+#. module: aos_construction_ext
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_config_settings
 msgid "Disbursement Journal"
 msgstr "يومية الصرف"
