@@ -332,11 +332,6 @@ msgid "Advance Recovery"
 msgstr "خصم الدفعة المقدمة"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__advance_outstanding
-msgid "Advance still to be recovered from this party before this certificate."
-msgstr "المتبقي من الدفعة المقدمة الواجب استرداده من هذا الطرف قبل هذا المستخلص."
-
-#. module: aos_construction_ext
 #: model:construction.authority.type,name:aos_construction_ext.authority_type_agricultural
 msgid "Agricultural Company"
 msgstr "شركة زراعية"
@@ -1364,16 +1359,6 @@ msgid "Disbursement Due"
 msgstr "المستحق للصرف"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_due
-msgid ""
-"This period's work at the disbursement percentage, less the previous "
-"quantity at the rate at the share the earlier certificates were overpaid "
-"by. This is what the certificate totals."
-msgstr ""
-"شغل الفترة دي بنسبة الصرف، ناقص الكمية السابقة بسعر الوحدة بالنسبة اللي "
-"اتصرفت زيادة في المستخلصات اللي قبله. ده اللي المستخلص بيجمعه."
-
-#. module: aos_construction_ext
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_config_settings
 msgid "Disbursement Journal"
 msgstr "يومية الصرف"
@@ -1989,11 +1974,6 @@ msgid "How much of the assigned quantity the engineer accepts as complete. This 
 msgstr "قد إيه من الكمية المسندة المهندس بيعتمدها كمنجزة. ده الأساس اللي بيتقاس عليه المستخلص الجاي."
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_percent
-msgid "How much of this item's amount is paid out. 100 is all of it; 80 on an amount of 100 disburses 80."
-msgstr "قد إيه من مبلغ البند بيتصرف فعلاً. 100 يعني المبلغ كله؛ و80 على مبلغ 100 بيصرف 80."
-
-#. module: aos_construction_ext
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_salary_distribution_form
 msgid "How the shares were decided this month..."
 msgstr "كيف تم تحديد النسب هذا الشهر..."
@@ -2158,11 +2138,6 @@ msgstr "رقم البند"
 #: code:addons/aos_construction_ext/models/construction_billing.py:0
 msgid "Item not found"
 msgstr "البند مش موجود"
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__over_contract_warning
-msgid "Items certified past their contracted quantity. Allowed, and shown so that it is a decision rather than an oversight."
-msgstr "بنود اعتُمدت بكميات تتجاوز الكمية التعاقدية. مسموح بها، وتُعرض لتكون قرارًا لا سهوًا."
 
 #. module: aos_construction_ext
 #. odoo-python
@@ -3898,11 +3873,6 @@ msgid "The administration share carried by one unit."
 msgstr "شريحة الإدارة اللي شايلاها الوحدة الواحدة."
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_amount
-msgid "The amount at the disbursement percentage."
-msgstr "المبلغ مضروب في نسبة الصرف."
-
-#. module: aos_construction_ext
 #. odoo-python
 #: code:addons/aos_construction_ext/wizard/construction_custody_disburse.py:0
 #: code:addons/aos_construction_ext/wizard/construction_custody_return.py:0
@@ -3968,11 +3938,6 @@ msgstr "الخزنة أو البنك اللي الفلوس بتخرج منه."
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_subcontract_line__progress_percent
 msgid "The completed quantity against the quantity assigned."
 msgstr "الكمية المنجزة بالنسبة للكمية المسندة."
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__qty_over_contract
-msgid "The cumulative quantity has passed the contracted quantity on this item. Allowed - a variation is agreed on site before it reaches the bills - but worth looking at."
-msgstr "الكمية التراكمية تجاوزت الكمية التعاقدية لهذا البند. مسموح بها — فالأمر الإضافي يُتفق عليه في الموقع قبل أن يصل إلى المقايسة — لكنها تستحق المراجعة."
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_account_move__construction_custody_id
@@ -4266,30 +4231,9 @@ msgid "Previous Cumulative Total"
 msgstr "الإجمالي التراكمي السابق"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_cumulative_total
-msgid ""
-"The total of every approved certificate in this series dated before this "
-"one. It stops at this certificate: what this one adds is the total beside "
-"it. A client certificate counts the project's client certificates, a "
-"subcontractor certificate its own subcontract."
-msgstr ""
-"إجمالي كل مستخلص معتمد في نفس السلسلة تاريخه قبل تاريخ المستخلص ده. بيقف "
-"عند المستخلص ده: اللي بيضيفه هو هو الإجمالي اللي جنبه. مستخلص العميل بيحسب "
-"مستخلصات عملاء المشروع، ومستخلص مقاول الباطن بيحسب مقاولته هو."
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
 msgid "Cumulative Disbursement"
 msgstr "إجمالي الصرف التراكمي"
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
-msgid ""
-"The gross cumulative disbursement taken net of the retention percentage: "
-"what has been released on this contract to date, this certificate included."
-msgstr ""
-"إجمالي التراكمي في المستخلص الحالي بعد خصم نسبة المحتجز: اللي اتصرف على "
-"المقاولة دي لحد دلوقتي شامل المستخلص ده."
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
@@ -4302,16 +4246,6 @@ msgid "Cumulative Mismatch"
 msgstr "التراكمي مش مظبوط"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_mismatch
-msgid ""
-"The total does not match the cumulative disbursement less the previous "
-"cumulative total. Check the quantities on this certificate and on the ones "
-"before it."
-msgstr ""
-"الإجمالي مش مساوي لإجمالي التراكمي في المستخلص الحالي ناقص الإجمالي "
-"التراكمي السابق. راجع الكميات على المستخلص ده وعلى اللي قبله."
-
-#. module: aos_construction_ext
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
 msgid ""
 "This does not match the cumulative disbursement less the previous cumulative "
@@ -4321,27 +4255,9 @@ msgstr ""
 "التراكمي السابق. راجع الكميات على المستخلص ده وعلى اللي قبله."
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
-msgid ""
-"Every item's cumulative quantity at its rate and its disbursement "
-"percentage, added up: what this contract has come to on this certificate "
-"and the ones before it, before any retention is held back."
-msgstr ""
-"الكمية التراكمية لكل بند مضروبة في سعره وفي نسبة الصرف بتاعته، والناتج "
-"مجموع: اللي وصلت له المقاولة دي على المستخلص ده واللي قبله، قبل خصم أي "
-"محتجز."
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
 msgid "Cumulative Disbursement"
 msgstr "الصرف التراكمي"
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
-msgid ""
-"The cumulative quantity at this item's rate, taken at its disbursement "
-"percentage."
-msgstr "الكمية التراكمية بسعر البند، مأخوذة بنسبة الصرف بتاعته."
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_labour_line__total_hours
@@ -4542,11 +4458,6 @@ msgid "What the conditions booklet costs to buy from the client."
 msgstr "قيمة شراء كراسة الشروط من العميل."
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_percent_remaining
-msgid "What the earlier approved certificates held back on this item: each one's unreleased share added together. Zero where no earlier certificate carried the item."
-msgstr "اللي المستخلصات المعتمدة السابقة حجزته على البند ده: الباقي من نسبة الصرف في كل واحد منهم مجموعًا. صفر لو مفيش مستخلص سابق فيه البند."
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_expense__payment_account_id
 msgid "What the entry credits: the account the money came out of. Follows the journal, and is typed over where the expense was settled from somewhere the journal does not name - a partner current account, for one."
 msgstr "اللي القيد بيدائنه: الحساب اللي الفلوس خرجت منه. بيمشي ورا اليومية، وبيتكتب فيه حساب تاني لما المصروف يكون اتصرف من حاجة اليومية مش بتسمّيها — زي حساب جاري الشركاء."
@@ -4697,3 +4608,113 @@ msgstr "يوم"
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.report_project_profit_statement
 msgid "of which invoiced"
 msgstr "منها مفوتر"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__total_amount
+msgid "Σ Disbursement Due"
+msgstr "⁦Σ المستحق للصرف⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_billed
+msgid "Σ Net Amount (earlier approved certificates)"
+msgstr "⁦Σ صافي المبلغ (المستخلصات المعتمدة السابقة)⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__net_amount
+msgid "Total Amount"
+msgstr "⁦الإجمالي⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__retention_amount
+msgid "Total Amount × Retention %"
+msgstr "⁦الإجمالي × نسبة المحتجز %⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__net_payable
+msgid "Total Amount - Retention Amount - Advance Recovery - Other Deductions"
+msgstr "⁦الإجمالي - قيمة المحتجز - خصم الدفعة المقدمة - استقطاعات أخرى⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_cumulative_total
+msgid "Σ Total Amount (earlier certificates in this series)"
+msgstr "⁦Σ الإجمالي (المستخلصات السابقة في نفس السلسلة)⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
+msgid "Σ Cumulative Disbursement"
+msgstr "⁦Σ الصرف التراكمي⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
+msgid "Gross Cumulative Disbursement × (100 - Retention %)"
+msgstr "⁦إجمالي التراكمي في المستخلص الحالي × (100 - نسبة المحتجز %)⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_mismatch
+msgid "Total Amount ≠ Gross Cumulative Disbursement - Previous Cumulative Total"
+msgstr "⁦الإجمالي ≠ إجمالي التراكمي في المستخلص الحالي - الإجمالي التراكمي السابق⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__over_contract_warning
+msgid "Items where Cumulative Qty > Contract Qty"
+msgstr "⁦البنود اللي الكمية التراكمية فيها > كمية العقد⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__advance_outstanding
+msgid "Advance - Σ Advance Recovery (earlier certificates)"
+msgstr "⁦الدفعة المقدمة - Σ خصم الدفعة المقدمة (المستخلصات السابقة)⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__advance_recovery
+msgid "min(Σ Amount × Advance ÷ Contract Value, Advance Outstanding)"
+msgstr "⁦min(Σ المبلغ × الدفعة المقدمة ÷ قيمة العقد, المتبقي من الدفعة المقدمة)⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__qty_cumulative
+msgid "Prev. Qty + Current Qty"
+msgstr "⁦الكمية السابقة + كمية الفترة⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__qty_remaining
+msgid "Contract Qty - Cumulative Qty"
+msgstr "⁦كمية العقد - الكمية التراكمية⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__progress_percent
+msgid "Cumulative Qty ÷ Contract Qty × 100"
+msgstr "⁦الكمية التراكمية ÷ كمية العقد × 100⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__amount
+msgid "Current Qty × Unit Rate"
+msgstr "⁦كمية الفترة × سعر الوحدة⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__qty_over_contract
+msgid "Cumulative Qty > Contract Qty"
+msgstr "⁦الكمية التراكمية > كمية العقد⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_percent
+msgid "Typed, not computed. The share of the item that is paid out: 100 is all of it."
+msgstr "⁦بتتكتب، مش بتتحسب. نسبة البند اللي بتتصرف: 100 يعني كله.⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_amount
+msgid "Amount × Disbursement %"
+msgstr "⁦المبلغ × نسبة الصرف %⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_due
+msgid "(Current Qty × Unit Rate × Disbursement %) + (Prev. Qty × Unit Rate × (Disbursement % - 100))"
+msgstr "⁦(كمية الفترة × سعر الوحدة × نسبة الصرف %) + (الكمية السابقة × سعر الوحدة × (نسبة الصرف % - 100))⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
+msgid "Cumulative Qty × Unit Rate × Disbursement %"
+msgstr "⁦الكمية التراكمية × سعر الوحدة × نسبة الصرف %⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_percent_remaining
+msgid "Σ (100 - Disbursement %) (earlier certificates carrying this item)"
+msgstr "⁦Σ (100 - نسبة الصرف %) (المستخلصات السابقة اللي فيها البند ده)⁩"

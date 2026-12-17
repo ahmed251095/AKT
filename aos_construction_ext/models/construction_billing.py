@@ -48,6 +48,35 @@ class ConstructionRABilling(models.Model):
         return records
 
     # ------------------------------------------------------------------
+    # Formulas on the tooltip
+    # ------------------------------------------------------------------
+    # Every figure the certificate works out carries its own formula as
+    # its help, written in field names and nothing else: hover the label
+    # and the arithmetic is there. A sentence explaining a figure is a
+    # sentence that can drift from it; the formula cannot, because it is
+    # read against the compute directly below it.
+    #
+    # The base declares these five with no help at all, so they are
+    # restated here for the help alone. Odoo merges a redeclared field
+    # into the one already defined, so the type, the store and the
+    # compute all stay where the base put them.
+    #
+    # The Arabic is the part that needs care, not the English. A formula
+    # is left to right and the page is right to left, so `(Disbursement %
+    # - 100)` renders as `(100 - Disbursement %)` once its terms are
+    # Arabic words: correct characters, reversed meaning. Each translated
+    # formula is isolated left-to-right in the .po file, which is why
+    # those strings open with U+2066 and close with U+2069.
+    total_amount = fields.Monetary(help='Σ Disbursement Due')
+    previous_billed = fields.Monetary(
+        help='Σ Net Amount (earlier approved certificates)')
+    net_amount = fields.Monetary(help='Total Amount')
+    retention_amount = fields.Monetary(help='Total Amount × Retention %')
+    net_payable = fields.Monetary(
+        help='Total Amount - Retention Amount - Advance Recovery '
+             '- Other Deductions')
+
+    # ------------------------------------------------------------------
     # What the certificate is worth
     # ------------------------------------------------------------------
     #: The certificate totals what is being released, not what was
@@ -113,11 +142,7 @@ class ConstructionRABilling(models.Model):
         string='Previous Cumulative Total',
         compute='_compute_previous_cumulative_total',
         store=True, currency_field='currency_id',
-        help='The total of every approved certificate in this series dated '
-             'before this one. It stops at this certificate: what this one '
-             'adds is the total beside it. A client certificate counts the '
-             'project\'s client certificates, a subcontractor certificate '
-             'its own subcontract.')
+        help='Σ Total Amount (earlier certificates in this series)')
 
     @api.depends('project_id', 'billing_type', 'subcontract_id',
                  'billing_date')
@@ -156,10 +181,7 @@ class ConstructionRABilling(models.Model):
     cumulative_disbursement_gross = fields.Monetary(
         string='Gross Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_gross', store=True,
-        help='Every item\'s cumulative quantity at its rate and its '
-             'disbursement percentage, added up: what this contract has '
-             'come to on this certificate and the ones before it, before '
-             'any retention is held back.')
+        help='Σ Cumulative Disbursement')
 
     @api.depends('line_ids.disbursement_cumulative')
     def _compute_cumulative_disbursement_gross(self):
@@ -180,9 +202,7 @@ class ConstructionRABilling(models.Model):
     cumulative_disbursement_total = fields.Monetary(
         string='Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_total', store=True,
-        help='The gross cumulative disbursement taken net of the retention '
-             'percentage: what has been released on this contract to date, '
-             'this certificate included.')
+        help='Gross Cumulative Disbursement × (100 - Retention %)')
 
     @api.depends('cumulative_disbursement_gross', 'retention_percent')
     def _compute_cumulative_disbursement_total(self):
@@ -207,9 +227,8 @@ class ConstructionRABilling(models.Model):
     cumulative_mismatch = fields.Boolean(
         string='Cumulative Mismatch',
         compute='_compute_cumulative_mismatch',
-        help='The total does not match the cumulative disbursement less '
-             'the previous cumulative total. Check the quantities on this '
-             'certificate and on the ones before it.')
+        help='Total Amount ≠ Gross Cumulative Disbursement '
+             '- Previous Cumulative Total')
 
     @api.depends('total_amount', 'cumulative_disbursement_gross',
                  'previous_cumulative_total', 'currency_id')
@@ -291,8 +310,7 @@ class ConstructionRABilling(models.Model):
     over_contract_warning = fields.Char(
         string='Quantities Past Contract',
         compute='_compute_over_contract_warning',
-        help='Items certified past their contracted quantity. Allowed, and '
-             'shown so that it is a decision rather than an oversight.')
+        help='Items where Cumulative Qty > Contract Qty')
 
     @api.depends('line_ids.qty_over_contract', 'line_ids.item_no',
                  'line_ids.boq_line_description')
@@ -322,13 +340,11 @@ class ConstructionRABilling(models.Model):
     advance_outstanding = fields.Monetary(
         string='Advance Outstanding', compute='_compute_advance_outstanding',
         currency_field='currency_id',
-        help='Advance still to be recovered from this party before this '
-             'certificate.')
+        help='Advance - Σ Advance Recovery (earlier certificates)')
     advance_recovery = fields.Monetary(
         compute='_compute_advance_recovery', store=True, readonly=False,
-        help='Recovered in proportion to the work certified, and never more '
-             'than the advance still outstanding. Edit it if the contract '
-             'recovers on a different schedule.')
+        help='min(Σ Amount × Advance ÷ Contract Value, '
+             'Advance Outstanding)')
 
     def _advance_source(self):
         """Who paid the advance and how much of the contract it covers."""
@@ -598,14 +614,22 @@ class ConstructionRABillingLine(models.Model):
     # laid out at once.
     product_id = fields.Many2one(string='Product / Service', required=False)
 
+    # The four figures the base works out on a line, restated for their
+    # help alone: each one carries its own formula, the same way the
+    # certificate's figures do above. Odoo merges a redeclared field into
+    # the one already defined, so nothing but the help changes.
+    qty_cumulative = fields.Float(help='Prev. Qty + Current Qty')
+    qty_remaining = fields.Float(help='Contract Qty - Cumulative Qty')
+    progress_percent = fields.Float(
+        help='Cumulative Qty ÷ Contract Qty × 100')
+    amount = fields.Monetary(help='Current Qty × Unit Rate')
+
     #: Whether this line has now been certified past the quantity the bill
     #: contracted for. Shown rather than enforced - see _check_quantity.
     qty_over_contract = fields.Boolean(
         string='Over contract', compute='_compute_qty_over_contract',
         store=True,
-        help='The cumulative quantity has passed the contracted quantity on '
-             'this item. Allowed - a variation is agreed on site before it '
-             'reaches the bills - but worth looking at.')
+        help='Cumulative Qty > Contract Qty')
 
     @api.depends('qty_cumulative', 'boq_qty')
     def _compute_qty_over_contract(self):
@@ -655,12 +679,12 @@ class ConstructionRABillingLine(models.Model):
     #: certifies.
     disbursement_percent = fields.Float(
         string='Disbursement %', default=100.0,
-        help='How much of this item\'s amount is paid out. 100 is all of '
-             'it; 80 on an amount of 100 disburses 80.')
+        help='Typed, not computed. The share of the item that is paid '
+             'out: 100 is all of it.')
     disbursement_amount = fields.Monetary(
         string='Disbursement Amount', compute='_compute_disbursement_amount',
         store=True, currency_field='currency_id',
-        help='The amount at the disbursement percentage.')
+        help='Amount × Disbursement %')
 
     @api.depends('amount', 'disbursement_percent')
     def _compute_disbursement_amount(self):
@@ -687,10 +711,8 @@ class ConstructionRABillingLine(models.Model):
     disbursement_due = fields.Monetary(
         string='Disbursement Due', compute='_compute_disbursement_due',
         store=True, currency_field='currency_id',
-        help='This period\'s work at the disbursement percentage, less the '
-             'previous quantity at the rate at the share the earlier '
-             'certificates were overpaid by. This is what the certificate '
-             'totals.')
+        help='(Current Qty × Unit Rate × Disbursement %) '
+             '+ (Prev. Qty × Unit Rate × (Disbursement % - 100))')
 
     @api.depends('qty_current', 'qty_previous', 'unit_rate',
                  'disbursement_percent')
@@ -712,8 +734,7 @@ class ConstructionRABillingLine(models.Model):
         string='Cumulative Disbursement',
         compute='_compute_disbursement_cumulative',
         store=True, currency_field='currency_id',
-        help='The cumulative quantity at this item\'s rate, taken at its '
-             'disbursement percentage.')
+        help='Cumulative Qty × Unit Rate × Disbursement %')
 
     @api.depends('qty_cumulative', 'unit_rate', 'disbursement_percent')
     def _compute_disbursement_cumulative(self):
@@ -731,9 +752,8 @@ class ConstructionRABillingLine(models.Model):
     disbursement_percent_remaining = fields.Float(
         string='Remaining Disbursement %',
         compute='_compute_disbursement_percent_remaining',
-        help='What the earlier approved certificates held back on this '
-             'item: each one\'s unreleased share added together. Zero where '
-             'no earlier certificate carried the item.')
+        help='Σ (100 - Disbursement %) '
+             '(earlier certificates carrying this item)')
 
     def _disbursement_held_back_before(self):
         """What earlier certificates held back on each item, per certificate.
