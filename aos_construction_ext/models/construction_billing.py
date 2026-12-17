@@ -48,6 +48,50 @@ class ConstructionRABilling(models.Model):
         return records
 
     # ------------------------------------------------------------------
+    # What the certificate is worth
+    # ------------------------------------------------------------------
+    #: The certificate totals what is being released, not what was
+    #: measured. The base multiplied the period's quantity by the rate and
+    #: stopped there; a certified item is not always released in full,
+    #: though, and the share that is -- set per item, because it differs
+    #: item by item -- is what the contract actually owes on this
+    #: certificate. So the total is the period's quantity at the rate at
+    #: the disbursement percentage, which is `disbursement_amount` already
+    #: on every line.
+    #:
+    #: Everything the base hangs off the total follows it down: the
+    #: retention is withheld against what is owed, and so is the net
+    #: payable. The three are recomputed here rather than left to the
+    #: base, because the base read them off a total it had just set
+    #: itself.
+    #:
+    #: `amount` on the line is untouched and still says what the item was
+    #: measured at. The two are read side by side on the sheet, and the
+    #: difference between their footings is what the contract is holding
+    #: back from this period.
+    #:
+    #: The full `depends` is restated and not only the line this adds:
+    #: Odoo reads the dependencies off the last definition of the method,
+    #: so anything left out here stops triggering the recompute at all.
+    @api.depends('line_ids.amount', 'line_ids.disbursement_amount',
+                 'previous_billed', 'retention_percent', 'advance_recovery',
+                 'other_deductions')
+    def _compute_amounts(self):
+        super()._compute_amounts()
+        for certificate in self:
+            certificate.total_amount = sum(
+                certificate.line_ids.mapped('disbursement_amount'))
+            certificate.net_amount = certificate.total_amount
+            certificate.retention_amount = (
+                certificate.net_amount * certificate.retention_percent
+                / 100.0)
+            certificate.net_payable = (
+                certificate.net_amount
+                - certificate.retention_amount
+                - certificate.advance_recovery
+                - certificate.other_deductions)
+
+    # ------------------------------------------------------------------
     # Cumulative total
     # ------------------------------------------------------------------
     #: What this series certified before today's certificate. A certificate
