@@ -55,8 +55,8 @@ class ConstructionRABilling(models.Model):
     #: stopped there; a certified item is not always released in full,
     #: though, and the share that is -- set per item, because it differs
     #: item by item -- is what the contract actually owes on this
-    #: certificate. Owed with it is whatever earlier periods held back on
-    #: the item and this one lets go of. Both halves are `disbursement_due`
+    #: certificate. Set against it is whatever the earlier periods were
+    #: already paid above that share. Both halves are `disbursement_due`
     #: on the line, so the total is simply its footing.
     #:
     #: Everything the base hangs off the total follows it down: the
@@ -669,26 +669,28 @@ class ConstructionRABillingLine(models.Model):
                 line.amount * line.disbursement_percent / 100.0
 
     #: What the item is owed on this certificate: the period's work at the
-    #: released share, plus the share that was held back on the work
-    #: measured before it.
+    #: released share, less what the earlier periods were already paid
+    #: above that share.
     #:
-    #: The second half is the holdback coming loose. An item released at
-    #: 90 left a tenth of every earlier period behind it unpaid; releasing
-    #: it means paying that tenth on the quantity already measured, which
-    #: is the previous quantity at the rate at the share that was withheld
-    #: -- a hundred less the released one. An item on its first
-    #: certificate has no previous quantity, so the half is zero and the
-    #: line is simply its period at its share.
+    #: The second half is a correction and it is negative. The share is
+    #: typed once and governs the item as a whole, so lowering it to 90
+    #: says nine tenths of everything measured on the item was owed --
+    #: including the quantity the earlier certificates already paid at
+    #: full. The tenth they overpaid comes back here, as the previous
+    #: quantity at the rate at the share less a hundred.
     #:
-    #: The percentage is the one typed on this line, used for both halves:
-    #: what is being released this period, and what is being let go of
-    #: from the periods before it.
+    #: Written out, the two halves are the item's cumulative quantity at
+    #: its share less what was paid before it: the certificate asks what
+    #: the item is owed to date and settles the difference. An item left
+    #: at a hundred owes nothing back, so the half is zero and the line
+    #: is simply its period at the rate.
     disbursement_due = fields.Monetary(
         string='Disbursement Due', compute='_compute_disbursement_due',
         store=True, currency_field='currency_id',
-        help='This period\'s work at the disbursement percentage, plus the '
-             'previous quantity at the rate at the share that was held '
-             'back. This is what the certificate totals.')
+        help='This period\'s work at the disbursement percentage, less the '
+             'previous quantity at the rate at the share the earlier '
+             'certificates were overpaid by. This is what the certificate '
+             'totals.')
 
     @api.depends('qty_current', 'qty_previous', 'unit_rate',
                  'disbursement_percent')
@@ -697,7 +699,7 @@ class ConstructionRABillingLine(models.Model):
             released = line.disbursement_percent / 100.0
             line.disbursement_due = (
                 line.qty_current * line.unit_rate * released
-                + line.qty_previous * line.unit_rate * (1.0 - released))
+                - line.qty_previous * line.unit_rate * (1.0 - released))
 
     #: The same share taken on everything measured on the item to date
     #: rather than on the period alone. `amount` above is this period's
