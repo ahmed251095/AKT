@@ -4600,8 +4600,8 @@ msgstr "منها مفوتر"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__total_amount
-msgid "Σ Disbursement Due"
-msgstr "⁦Σ المستحق للصرف⁩"
+msgid "Σ Amount"
+msgstr "⁦Σ المبلغ⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_billed
@@ -4625,8 +4625,8 @@ msgstr "⁦الإجمالي - قيمة المحتجز - خصم الدفعة ال
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_cumulative_total
-msgid "Σ Total Amount (earlier certificates in this series)"
-msgstr "⁦Σ الإجمالي (المستخلصات السابقة في نفس السلسلة)⁩"
+msgid "Σ Total Disbursement (earlier certificates in this series)"
+msgstr "⁦Σ إجمالي الصرف (المستخلصات المعتمدة السابقة في نفس السلسلة)⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross

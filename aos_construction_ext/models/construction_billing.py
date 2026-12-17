@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from datetime import date
+
 from odoo import api, fields, models, Command
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare, float_round
@@ -169,7 +171,7 @@ class ConstructionRABilling(models.Model):
     # Arabic words: correct characters, reversed meaning. Each translated
     # formula is isolated left-to-right in the .po file, which is why
     # those strings open with U+2066 and close with U+2069.
-    total_amount = fields.Monetary(help='Σ Disbursement Due')
+    total_amount = fields.Monetary(help='Σ Amount')
     previous_billed = fields.Monetary(
         help='Σ Net Amount (earlier approved certificates)')
     net_amount = fields.Monetary(help='Total Amount')
@@ -191,6 +193,19 @@ class ConstructionRABilling(models.Model):
     #: one entered out of order reads a later certificate's total as though
     #: it came first. This one stops at this certificate's own date.
     #:
+    #: What it sums is each earlier certificate's `disbursement_total`,
+    #: not what its lines were measured at. That is what closes the
+    #: series on itself: a certificate's disbursement is the cumulative
+    #: figure less this, and this is the sum of those disbursements, so
+    #: the two telescope -- what the series has released to date is
+    #: exactly what the certificates have claimed to date, with no
+    #: second way of counting it to drift against.
+    #:
+    #: It reads a field that is computed from it, one certificate back.
+    #: Not a cycle: the domain stops strictly before this certificate's
+    #: date, so the chain runs backwards to the first certificate of the
+    #: series, whose own figure is zero, and unwinds from there.
+    #:
     #: Stored, so the certificate list can sum it per project and sort on
     #: it. That is the only reason: a figure read off other records cannot
     #: be kept correct by `depends` alone, because nothing on this record
@@ -200,7 +215,7 @@ class ConstructionRABilling(models.Model):
         string='Previous Cumulative Total',
         compute='_compute_previous_cumulative_total',
         store=True, currency_field='currency_id',
-        help='Σ Total Amount (earlier certificates in this series)')
+        help='Σ Total Disbursement (earlier certificates in this series)')
 
     @api.depends('project_id', 'billing_type', 'subcontract_id',
                  'billing_date')
@@ -217,7 +232,7 @@ class ConstructionRABilling(models.Model):
                     ('billing_date', '<', certificate.billing_date),
                 ])
             certificate.previous_cumulative_total = sum(
-                earlier.mapped('total_amount'))
+                earlier.mapped('disbursement_total'))
 
     # ------------------------------------------------------------------
     # Cumulative disbursement
@@ -356,9 +371,17 @@ class ConstructionRABilling(models.Model):
         peers = peers.exists()
         if not peers:
             return
-        peers.invalidate_recordset(['previous_cumulative_total'])
-        peers._compute_previous_cumulative_total()
-        peers.flush_recordset(['previous_cumulative_total'])
+        # Oldest first, and settled one at a time. Each certificate's
+        # figure is the sum of the disbursements before it, and its own
+        # disbursement is read off that figure -- so a certificate can
+        # only be counted once every certificate ahead of it in the
+        # series already has been.
+        fields_ = ['previous_cumulative_total', 'disbursement_total']
+        for peer in peers.sorted(lambda c: (c.billing_date or date.min, c.id)):
+            peer.invalidate_recordset(fields_)
+            peer._compute_previous_cumulative_total()
+            peer._compute_disbursement_total()
+            peer.flush_recordset(fields_)
 
     #: Fields that move somebody else's cumulative total. `line_ids` is in
     #: there because the total is summed from the lines, so editing an
