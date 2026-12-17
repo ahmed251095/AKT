@@ -498,6 +498,7 @@ class ConstructionRABillingFromBoq(models.Model):
             values['qty_current'] = 0.0
             lines |= Line.new(values)
         self.line_ids = lines
+        self._relayout_lines()
 
         skipped = len(source.line_ids.filtered(
             lambda line: not line.boq_line_id._origin))
@@ -593,6 +594,10 @@ class ConstructionRABillingFromBoq(models.Model):
                     self._boq_line_values(item, certified_before))
             self.line_ids = lines
 
+        # Whatever the pick changed -- a bill added, a bill taken off --
+        # the sheet is laid out again around what is left on it.
+        self._relayout_lines()
+
         if measured:
             return {'warning': {
                 'title': self.env._('Quantities already measured'),
@@ -604,8 +609,126 @@ class ConstructionRABillingFromBoq(models.Model):
             }}
 
 
+class ConstructionRABillingLayout(models.Model):
+    """Laying several bills out one after another on one certificate.
+
+    A certificate measured against two bills is read as two sheets bound
+    together: the bill is named, its items run under that name, and the
+    bill is footed before the next one starts. The lines carry that shape
+    themselves -- a heading line and a total line per bill -- because the
+    sheet is printed, exported and read from the form, and a shape that
+    lives only in the form is a shape the printout loses.
+
+    One bill needs none of it. A heading over the whole sheet names what
+    the whole sheet already is, so the scaffolding appears only once a
+    second bill does.
+    """
+    _inherit = 'construction.ra.billing'
+
+    #: Bill headings and bill totals: the lines that are not work.
+    SCAFFOLDING = ('line_section', 'line_subtotal')
+
+    def _relayout_lines(self):
+        """Order the lines bill by bill, each headed and footed.
+
+        Written for the form. The lines arrive as unsaved records while a
+        certificate is open, so they are assembled as a recordset and
+        assigned whole rather than through commands -- commands against an
+        unsaved x2many are applied to an empty value and take the rest of
+        the lines with them.
+        """
+        self.ensure_one()
+        Line = self.env['construction.ra.billing.line']
+        items = self.line_ids.filtered(lambda line: not line.display_type)
+
+        # The bills in the order their items were laid out, which is the
+        # order they were picked. An item written by hand carries no bill
+        # and belongs to no heading.
+        bills = []
+        for line in items:
+            if line.boq_id and line.boq_id not in bills:
+                bills.append(line.boq_id)
+
+        if len(bills) < 2:
+            if len(items) != len(self.line_ids):
+                self.line_ids = items
+            self._renumber_lines(items)
+            return
+
+        # Reuse the heading and total already on the certificate where
+        # there is one: dropping and recreating them would lose the order
+        # a surveyor had dragged them into, and churn the ids for nothing.
+        kept = {
+            (line.display_type, line.boq_id): line
+            for line in self.line_ids if line.display_type
+        }
+
+        ordered = Line.browse()
+        for bill in bills:
+            heading = kept.get(('line_section', bill))
+            if not heading:
+                heading = Line.new(self._scaffolding_values(
+                    'line_section', bill))
+            else:
+                heading.boq_line_description = bill.display_name
+            ordered |= heading
+
+            ordered |= items.filtered(lambda line: line.boq_id == bill)
+
+            total = kept.get(('line_subtotal', bill))
+            if not total:
+                total = Line.new(self._scaffolding_values(
+                    'line_subtotal', bill))
+            else:
+                total.boq_line_description = self._bill_total_label(bill)
+            ordered |= total
+
+        # Items written by hand go last, under no heading: they belong to
+        # no bill and inventing one for them would say they do.
+        ordered |= items.filtered(lambda line: not line.boq_id)
+
+        self.line_ids = ordered
+        self._renumber_lines(ordered)
+
+    def _bill_total_label(self, bill):
+        return self.env._('Total of %(bill)s', bill=bill.display_name)
+
+    def _scaffolding_values(self, display_type, bill):
+        """A heading or a total line for one bill.
+
+        `boq_line_description` is required on the base line and is what
+        the row reads, so it carries the name either way.
+        """
+        self.ensure_one()
+        return {
+            'display_type': display_type,
+            'boq_id': bill.id,
+            'boq_line_description': (
+                bill.display_name if display_type == 'line_section'
+                else self._bill_total_label(bill)),
+        }
+
+    def _renumber_lines(self, lines):
+        """Space the sequence out so a line dragged in has room to land."""
+        for position, line in enumerate(lines, start=1):
+            line.sequence = position * 10
+
+    def action_relayout_lines(self):
+        """Re-order the sheet from the button above the table.
+
+        Adding an item by hand puts it at the end of the sheet, after the
+        total of the last bill. Odoo gives no hook to place it under its
+        own heading as it is typed -- the line is not finished until the
+        row is left -- so re-ordering is asked for rather than guessed at.
+        """
+        for certificate in self:
+            certificate._relayout_lines()
+        return True
+
+
 class ConstructionRABillingLine(models.Model):
     _inherit = 'construction.ra.billing.line'
+    _order = 'sequence, id'
 
     # What a certificate line is measured against is the bill item and its
     # description; a product record behind it is a convenience for the
@@ -613,6 +736,46 @@ class ConstructionRABillingLine(models.Model):
     # base module makes it required, which stops a whole bill from being
     # laid out at once.
     product_id = fields.Many2one(string='Product / Service', required=False)
+
+    # ------------------------------------------------------------------
+    # Bills laid out one after another
+    # ------------------------------------------------------------------
+    #: A certificate measured against several bills reads them one after
+    #: the other, each under its own heading and footed before the next
+    #: begins -- the way the surveyed sheet is written. Three things make
+    #: that possible: an order the lines keep, a kind that says whether a
+    #: line is an item or part of the scaffolding around one, and the bill
+    #: each line belongs to.
+
+    #: The base left the lines unordered, so they came back in whatever
+    #: order the database handed them over and a heading could not be kept
+    #: above the items it heads. Ordered now, and the handle makes the
+    #: order the surveyor's to change.
+    sequence = fields.Integer(default=10)
+
+    #: What kind of line this is. An item is the normal case and carries
+    #: no type at all, which is how Odoo's own section lines read: the
+    #: field is false on everything that is really a line of work.
+    display_type = fields.Selection([
+        ('line_section', 'Bill Heading'),
+        ('line_subtotal', 'Bill Total'),
+    ], default=False, copy=True)
+
+    #: The bill this line belongs to. Taken from the item it measures,
+    #: and writable for the lines that measure nothing -- a heading and a
+    #: total belong to a bill without carrying one of its items.
+    boq_id = fields.Many2one(
+        'construction.boq', string='Bill',
+        compute='_compute_boq_id', store=True, readonly=False,
+        help='The bill this line belongs to.')
+
+    @api.depends('boq_line_id')
+    def _compute_boq_id(self):
+        # Only ever filled in, never cleared: a heading has no item behind
+        # it and would lose the bill it was written for.
+        for line in self:
+            if line.boq_line_id:
+                line.boq_id = line.boq_line_id.boq_id
 
     # The four figures the base works out on a line, restated for their
     # help alone: each one carries its own formula, the same way the
@@ -623,6 +786,78 @@ class ConstructionRABillingLine(models.Model):
     progress_percent = fields.Float(
         help='Cumulative Qty ÷ Contract Qty × 100')
     amount = fields.Monetary(help='Current Qty × Unit Rate')
+
+    #: What the three money columns show. On an item they show the item;
+    #: on a bill's total line they show that bill's footing.
+    #:
+    #: Separate fields rather than the figures themselves, and that is the
+    #: whole reason they exist. A total line reading `disbursement_due`
+    #: would need `disbursement_due` to depend on its siblings' -- on
+    #: itself, one record removed -- and Odoo cannot order a recompute
+    #: against a cycle. These depend on the stored figures instead, which
+    #: are settled before anything here is asked for, so the dependency
+    #: runs one way only.
+    #:
+    #: Quantities are deliberately not footed per bill. One bill mixes
+    #: square metres, cubic metres and kilogrammes, so a quantity under
+    #: its heading would add units that do not add.
+    amount_display = fields.Monetary(
+        string='Amount', compute='_compute_line_display',
+        currency_field='currency_id', help='Current Qty × Unit Rate')
+    due_display = fields.Monetary(
+        string='Disbursement Due', compute='_compute_line_display',
+        currency_field='currency_id',
+        help='(Current Qty × Unit Rate × Disbursement %) '
+             '+ (Prev. Qty × Unit Rate × (Disbursement % - 100))')
+    cumulative_display = fields.Monetary(
+        string='Cumulative Disbursement', compute='_compute_line_display',
+        currency_field='currency_id',
+        help='Cumulative Qty × Unit Rate × Disbursement %')
+
+    SUMMED = [
+        ('amount_display', 'amount'),
+        ('due_display', 'disbursement_due'),
+        ('cumulative_display', 'disbursement_cumulative'),
+    ]
+
+    @api.depends('display_type', 'boq_id', 'amount', 'disbursement_due',
+                 'disbursement_cumulative',
+                 'billing_id.line_ids.amount',
+                 'billing_id.line_ids.disbursement_due',
+                 'billing_id.line_ids.disbursement_cumulative',
+                 'billing_id.line_ids.boq_id',
+                 'billing_id.line_ids.display_type')
+    def _compute_line_display(self):
+        # The siblings are read once per certificate, not once per total
+        # line: a certificate carries one total line per bill and hundreds
+        # of items, and this is answered while someone waits on the form.
+        footings = {}
+        for certificate in self.billing_id:
+            per_bill = {}
+            for line in certificate.line_ids:
+                if line.display_type:
+                    continue
+                bill = line.boq_id
+                totals = per_bill.setdefault(bill, dict.fromkeys(
+                    (stored for _shown, stored in self.SUMMED), 0.0))
+                for _shown, stored in self.SUMMED:
+                    totals[stored] += line[stored]
+            footings[certificate] = per_bill
+
+        empty = dict.fromkeys((stored for _shown, stored in self.SUMMED), 0.0)
+        for line in self:
+            if line.display_type == 'line_subtotal':
+                totals = footings.get(
+                    line.billing_id, {}).get(line.boq_id, empty)
+                for shown, stored in self.SUMMED:
+                    line[shown] = totals[stored]
+            elif line.display_type:
+                # A heading foots nothing; its row stays empty.
+                for shown, _stored in self.SUMMED:
+                    line[shown] = 0.0
+            else:
+                for shown, stored in self.SUMMED:
+                    line[shown] = line[stored]
 
     #: Whether this line has now been certified past the quantity the bill
     #: contracted for. Shown rather than enforced - see _check_quantity.
@@ -681,17 +916,6 @@ class ConstructionRABillingLine(models.Model):
         string='Disbursement %', default=100.0,
         help='Typed, not computed. The share of the item that is paid '
              'out: 100 is all of it.')
-    disbursement_amount = fields.Monetary(
-        string='Disbursement Amount', compute='_compute_disbursement_amount',
-        store=True, currency_field='currency_id',
-        help='Amount × Disbursement %')
-
-    @api.depends('amount', 'disbursement_percent')
-    def _compute_disbursement_amount(self):
-        for line in self:
-            line.disbursement_amount = \
-                line.amount * line.disbursement_percent / 100.0
-
     #: What the item is owed on this certificate: the period's work at the
     #: released share, less what the earlier periods were already paid
     #: above that share.
@@ -725,7 +949,7 @@ class ConstructionRABillingLine(models.Model):
 
     #: The same share taken on everything measured on the item to date
     #: rather than on the period alone. `amount` above is this period's
-    #: work -- the current quantity at the rate -- so `disbursement_amount`
+    #: work -- the current quantity at the rate -- so `disbursement_due`
     #: answers what this certificate releases. This answers what has been
     #: released on the item altogether, which is what the certificate is
     #: argued on: the cumulative quantity carries the earlier certificates'

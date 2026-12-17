@@ -84,6 +84,15 @@
              invisible="not over_contract_warning">
           <field name="over_contract_warning" readonly="1" nolabel="1"/>
         </div>
+        <!-- An item added by hand lands at the end of the sheet, after
+             the last bill's total. Odoo offers no hook to drop it under
+             its own heading while it is being typed, so re-ordering is
+             asked for rather than guessed at. Shown only once a second
+             bill makes the headings exist at all. -->
+        <button name="action_relayout_lines" type="object"
+                string="Re-order by bill" icon="fa-sort"
+                class="btn-link"
+                invisible="len(boq_ids) &lt; 2 or state in ('approved', 'invoiced', 'paid')"/>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list" position="attributes">
         <attribute name="decoration-warning">qty_over_contract</attribute>
@@ -93,9 +102,28 @@
            one here pulls its item in; picking an item fills the number. -->
       <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_id']"
              position="before">
-        <field name="item_no" optional="show"/>
-        <!-- Carried so the row decoration above has something to read. -->
+        <!-- The handle first, so a line dragged up or down keeps the
+             order the sheet was laid out in. -->
+        <field name="sequence" widget="handle"/>
+        <field name="item_no" optional="show"
+               invisible="display_type"/>
+        <!-- Carried so the row decorations have something to read. -->
         <field name="qty_over_contract" column_invisible="True"/>
+        <field name="display_type" column_invisible="True"/>
+        <field name="boq_id" optional="hide" readonly="1"/>
+      </xpath>
+
+      <!-- A bill's heading and its total stand out by weight and colour
+           rather than by spanning the row. Odoo's own spanning widget
+           (`section_and_note_text`) is hard-wired to a field called
+           `name`, and a certificate line has no such field: the
+           description it would span is `boq_line_description`. Rather
+           than carry a second title field or a renderer of our own for
+           the sake of one merged cell, the row stays a row and the
+           columns that measure an item are emptied on it. -->
+      <xpath expr="//field[@name='line_ids']/list" position="attributes">
+        <attribute name="decoration-bf">display_type</attribute>
+        <attribute name="decoration-info">display_type == 'line_section'</attribute>
       </xpath>
 
       <!-- A certificate is measured item by item, not phase by phase, so
@@ -114,19 +142,30 @@
            worth: the share is typed, the figure follows it. -->
       <xpath expr="//field[@name='line_ids']/list/field[@name='amount']"
              position="after">
-        <field name="disbursement_percent" optional="show"/>
+        <field name="disbursement_percent" optional="show"
+               invisible="display_type"/>
         <field name="disbursement_percent_remaining" readonly="1"
-               optional="hide"/>
-        <field name="disbursement_amount" readonly="1" optional="show"
-               sum="Total"/>
+               optional="hide" invisible="display_type"/>
         <!-- What the certificate actually totals: this period at the
-             share, plus the share earlier periods held back. Shown, not
-             tucked into the picker, because the summary's total is its
-             footing and the sheet should say where that came from. -->
-        <field name="disbursement_due" readonly="1" optional="show"
-               sum="Total"/>
-        <field name="disbursement_cumulative" readonly="1" optional="hide"
-               sum="Total"/>
+             share, less what the earlier periods were overpaid. Shown,
+             not tucked into the picker, because the summary's total is
+             its footing and the sheet should say where that came from.
+
+             The three money columns read their display twins, which are
+             the line's own figures on an item and the bill's footing on
+             a bill total. They carry no footer of their own for exactly
+             that reason: a footer sums every row it can see, so it would
+             count each bill twice over, once in its items and again in
+             the total line beneath them. The per-bill figure is on that
+             total line and the whole sheet's is in the summary below.
+             The quantity columns keep their footers, because a heading
+             and a total measure nothing and add nothing to them. -->
+        <field name="due_display" readonly="1" optional="show"
+               invisible="display_type == 'line_section'"/>
+        <field name="cumulative_display" readonly="1" optional="hide"
+               invisible="display_type == 'line_section'"/>
+        <field name="disbursement_due" column_invisible="True"/>
+        <field name="disbursement_cumulative" column_invisible="True"/>
       </xpath>
       <!-- Above the total, not below it: the summary then reads in the
            order the work happened. What the contract has come to on this
@@ -190,10 +229,12 @@
       <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_id']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='product_id']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_description']"
              position="attributes">
@@ -202,48 +243,61 @@
       <xpath expr="//field[@name='line_ids']/list/field[@name='work_type']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='uom_id']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='boq_qty']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
         <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='qty_previous']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
         <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='qty_current']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
         <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='qty_cumulative']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
         <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='qty_remaining']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
         <attribute name="sum">Total</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='progress_percent']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='unit_rate']"
              position="attributes">
         <attribute name="optional">show</attribute>
+        <attribute name="invisible">display_type</attribute>
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='amount']"
              position="attributes">
-        <attribute name="optional">show</attribute>
-        <attribute name="sum">Total</attribute>
+        <attribute name="column_invisible">True</attribute>
+      </xpath>
+      <xpath expr="//field[@name='line_ids']/list/field[@name='amount']"
+             position="after">
+        <field name="amount_display" readonly="1" optional="show"
+               invisible="display_type == 'line_section'"/>
       </xpath>
       <xpath expr="//field[@name='notes']" position="attributes">
         <attribute name="readonly">state in ('approved', 'invoiced', 'paid')</attribute>

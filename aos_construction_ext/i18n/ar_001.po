@@ -364,6 +364,7 @@ msgstr "المصروف حتى الآن"
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.report_project_profit_statement
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.report_tender_cover_letter
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_project_form_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__amount_display
 msgid "Amount"
 msgstr "المبلغ"
 
@@ -1349,12 +1350,8 @@ msgid "Disbursement %"
 msgstr "نسبة الصرف"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_amount
-msgid "Disbursement Amount"
-msgstr "مبلغ الصرف"
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_due
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__due_display
 msgid "Disbursement Due"
 msgstr "المستحق للصرف"
 
@@ -4256,6 +4253,7 @@ msgstr ""
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__cumulative_display
 msgid "Cumulative Disbursement"
 msgstr "الصرف التراكمي"
 
@@ -4686,6 +4684,7 @@ msgstr "⁦الكمية التراكمية ÷ كمية العقد × 100⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__amount
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__amount_display
 msgid "Current Qty × Unit Rate"
 msgstr "⁦كمية الفترة × سعر الوحدة⁩"
 
@@ -4700,17 +4699,14 @@ msgid "Typed, not computed. The share of the item that is paid out: 100 is all o
 msgstr "⁦بتتكتب، مش بتتحسب. نسبة البند اللي بتتصرف: 100 يعني كله.⁩"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_amount
-msgid "Amount × Disbursement %"
-msgstr "⁦المبلغ × نسبة الصرف %⁩"
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_due
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__due_display
 msgid "(Current Qty × Unit Rate × Disbursement %) + (Prev. Qty × Unit Rate × (Disbursement % - 100))"
 msgstr "⁦(كمية الفترة × سعر الوحدة × نسبة الصرف %) + (الكمية السابقة × سعر الوحدة × (نسبة الصرف % - 100))⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_cumulative
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__cumulative_display
 msgid "Cumulative Qty × Unit Rate × Disbursement %"
 msgstr "⁦الكمية التراكمية × سعر الوحدة × نسبة الصرف %⁩"
 
@@ -4718,3 +4714,39 @@ msgstr "⁦الكمية التراكمية × سعر الوحدة × نسبة ا
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__disbursement_percent_remaining
 msgid "Σ (100 - Disbursement %) (earlier certificates carrying this item)"
 msgstr "⁦Σ (100 - نسبة الصرف %) (المستخلصات السابقة اللي فيها البند ده)⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__display_type
+msgid "Display Type"
+msgstr "نوع السطر"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,selection:aos_construction_ext.field_construction_ra_billing_line__display_type
+msgid "Bill Heading"
+msgstr "عنوان مقايسة"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,selection:aos_construction_ext.field_construction_ra_billing_line__display_type
+msgid "Bill Total"
+msgstr "إجمالي مقايسة"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__boq_id
+msgid "Bill"
+msgstr "المقايسة"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__boq_id
+msgid "The bill this line belongs to."
+msgstr "المقايسة اللي السطر ده تابع ليها."
+
+#. module: aos_construction_ext
+#. odoo-python
+#: code:addons/aos_construction_ext/models/construction_billing.py:0
+msgid "Total of %(bill)s"
+msgstr "إجمالي %(bill)s"
+
+#. module: aos_construction_ext
+#: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
+msgid "Re-order by bill"
+msgstr "رتّب حسب المقايسة"
