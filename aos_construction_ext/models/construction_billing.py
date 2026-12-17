@@ -50,6 +50,39 @@ class ConstructionRABilling(models.Model):
         return records
 
     # ------------------------------------------------------------------
+    # A certificate is allowed to come out negative
+    # ------------------------------------------------------------------
+    #: The base refused a negative net payable. It cannot refuse it any
+    #: more, because the figure it guards is no longer what it guarded.
+    #:
+    #: The net payable used to be this period's measured work less the
+    #: deductions, and that going negative really did mean something was
+    #: wrong -- a deduction larger than the work it was struck against.
+    #: It is the disbursement less the deductions now: everything
+    #: released on the contract to date, less everything the earlier
+    #: certificates claimed. That figure is negative whenever a period
+    #: claims back more than it adds, which is a real thing for a
+    #: certificate to say -- a quantity corrected downwards, a share
+    #: lowered on work already paid at full, an item taken off the bill
+    #: after it was certified. Refusing it does not prevent the
+    #: correction; it only prevents the certificate from stating it.
+    #:
+    #: The period check the base made in the same method is kept, so the
+    #: override carries the decorator rather than dropping it: Odoo
+    #: collects constraints by looking for the `_constrains` attribute,
+    #: so an override without it would take the whole check off the list
+    #: including the dates. `net_payable` is off the trigger list, so the
+    #: check no longer even runs when the figure moves.
+    @api.constrains('billing_period_start', 'billing_period_end')
+    def _check_certificate(self):
+        for certificate in self:
+            start = certificate.billing_period_start
+            end = certificate.billing_period_end
+            if start and end and end < start:
+                raise ValidationError(self.env._(
+                    'Billing period end cannot be earlier than start.'))
+
+    # ------------------------------------------------------------------
     # What is actually payable
     # ------------------------------------------------------------------
     #: The net payable is struck against the disbursement, not against
