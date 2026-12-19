@@ -103,11 +103,27 @@ def _relayout_drafts(env):
                  or 'none')
 
 
+def _company_lang(env):
+    """The language the sheet is actually read in.
+
+    A heading and a total are written once and stored, so whatever
+    language builds them is the language they keep. A migration runs as
+    the superuser with no language in context, which is English -- and
+    an Arabic sheet would be left with "Total of ..." across it. The
+    company's own language is the one the people reading it use.
+    """
+    company = env['res.company'].search([], limit=1)
+    return (company.partner_id.lang
+            or env['res.users'].browse(SUPERUSER_ID).lang
+            or 'en_US')
+
+
 def migrate(cr, version):
     if not _has_column(cr, 'boq_id'):
         _logger.info('aos_construction_ext: no boq_id column; nothing to do.')
         return
     env = api.Environment(cr, SUPERUSER_ID, {})
+    env = env(context=dict(env.context, lang=_company_lang(env)))
     _backfill_items(cr)
     # The SQL above went round the ORM, so anything the cache is holding
     # for these lines is now a version of them that no longer exists.

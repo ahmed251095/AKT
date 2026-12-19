@@ -73,6 +73,11 @@
       </xpath>
       <xpath expr="//field[@name='line_ids']" position="attributes">
         <attribute name="readonly">state in ('approved', 'invoiced', 'paid')</attribute>
+        <!-- Merges the item number, the bill item and the description
+             into one cell on a bill's heading and on its total. The
+             columns to the right of the description keep their places,
+             so a bill's figures stay under the columns they total. -->
+        <attribute name="widget">bill_sheet_one2many</attribute>
       </xpath>
 
       <!-- An item measured past what the bill contracted for is allowed -
@@ -237,10 +242,13 @@
         <attribute name="optional">show</attribute>
         <attribute name="invisible">display_type</attribute>
       </xpath>
+      <!-- The product is off the sheet. A certificate is measured
+           against the bill item and its description; the product behind
+           it is a convenience for accounting, and it is not what the
+           surveyor reads down the column. -->
       <xpath expr="//field[@name='line_ids']/list/field[@name='product_id']"
              position="attributes">
-        <attribute name="optional">show</attribute>
-        <attribute name="invisible">display_type</attribute>
+        <attribute name="column_invisible">True</attribute>
       </xpath>
       <!-- The description is the one column that never goes into the
            picker. It is where a bill's heading and a bill's total are
