@@ -200,13 +200,21 @@ class ConstructionRABilling(models.Model):
             raise_if_not_found=False)
         if product:
             return product
-        product = self.env['product.product'].create({
+        Product = self.env['product.product']
+        # Only the fields this database actually has. A product carries
+        # different fields depending on what is installed -- `sale` brings
+        # `invoice_policy`, and asking for it where sales is not installed
+        # is not a missing default, it is a ValueError that takes the
+        # button down. The first two always exist; the rest are set where
+        # they do.
+        values = {
             'name': self.env._('Payment Certificate'),
             'type': 'service',
-            'purchase_ok': True,
-            'sale_ok': False,
-            'invoice_policy': 'order',
-        })
+        }
+        for name, value in (('purchase_ok', True), ('sale_ok', False)):
+            if name in Product._fields:
+                values[name] = value
+        product = Product.create(values)
         self.env['ir.model.data'].create({
             'name': 'product_payment_certificate',
             'module': 'aos_construction_ext',
