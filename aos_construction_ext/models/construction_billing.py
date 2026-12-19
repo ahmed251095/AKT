@@ -722,6 +722,7 @@ class ConstructionRABillingFromBoq(models.Model):
             else (boq_line.cost_rate or boq_line.unit_rate)
         return {
             'boq_line_id': boq_line.id,
+            'boq_id': boq_line.boq_id.id,
             'item_no': boq_line.item_no,
             'product_id': boq_line.product_id.id,
             'boq_line_description': boq_line.description,
@@ -956,20 +957,28 @@ class ConstructionRABillingLine(models.Model):
     ], default=False, copy=True)
 
     #: The bill this line belongs to. Taken from the item it measures,
-    #: and writable for the lines that measure nothing -- a heading and a
-    #: total belong to a bill without carrying one of its items.
+    #: and set outright on the lines that measure nothing -- a heading and
+    #: a total belong to a bill without carrying one of its items.
+    #: A plain field, not a computed one, and that is a bug fixed rather
+    #: than a preference. As a compute with `readonly=False` it looked
+    #: writable and was not: Odoo runs the compute after the create
+    #: whatever was passed in, the compute had nothing to read on a line
+    #: with no item behind it, and the bill handed to a heading was
+    #: overwritten with nothing on its way to the database. Every heading
+    #: came out belonging to no bill, so every bill's total footed an
+    #: empty group and read zero.
+    #:
+    #: Filled wherever a line is made: `_boq_line_values` for an item,
+    #: `_scaffolding_values` for a heading or a total, and the onchange
+    #: below for a line typed into the sheet by hand.
     boq_id = fields.Many2one(
-        'construction.boq', string='Bill',
-        compute='_compute_boq_id', store=True, readonly=False,
+        'construction.boq', string='Bill', index=True,
         help='The bill this line belongs to.')
 
-    @api.depends('boq_line_id')
-    def _compute_boq_id(self):
-        # Only ever filled in, never cleared: a heading has no item behind
-        # it and would lose the bill it was written for.
-        for line in self:
-            if line.boq_line_id:
-                line.boq_id = line.boq_line_id.boq_id
+    @api.onchange('boq_line_id')
+    def _onchange_boq_line_bill(self):
+        if self.boq_line_id:
+            self.boq_id = self.boq_line_id.boq_id
 
     # The four figures the base works out on a line, restated for their
     # help alone: each one carries its own formula, the same way the

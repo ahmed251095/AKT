@@ -242,10 +242,10 @@
         <attribute name="optional">show</attribute>
         <attribute name="invisible">display_type</attribute>
       </xpath>
-      <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_description']"
-             position="attributes">
-        <attribute name="optional">show</attribute>
-      </xpath>
+      <!-- The description is the one column that never goes into the
+           picker. It is where a bill's heading and a bill's total are
+           written, so hiding it does not trim the sheet; it blanks the
+           rows that say which bill the items underneath belong to. -->
       <xpath expr="//field[@name='line_ids']/list/field[@name='work_type']"
              position="attributes">
         <attribute name="optional">show</attribute>
