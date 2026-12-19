@@ -908,6 +908,73 @@ class ConstructionRABillingLayout(models.Model):
         for position, line in enumerate(lines, start=1):
             line.sequence = position * 10
 
+    def _relayout_saved_lines(self):
+        """The same shape, on a certificate that is already in the table.
+
+        `_relayout_lines` above is written for the form: it assembles the
+        lines as unsaved records and assigns the lot, which is the only
+        way an x2many under an open form can be reordered. On a saved
+        certificate that does nothing useful -- the assignment creates
+        the missing lines but the recordset it was built from no longer
+        refers to them, so the renumbering that follows writes to records
+        the database never sees and every line keeps its default
+        sequence. The scaffolding ends up stacked at the top of the sheet
+        instead of around the items it belongs to.
+
+        So the saved case is written out separately: create what is
+        missing, delete what no longer belongs, and write the order.
+        """
+        self.ensure_one()
+        Line = self.env['construction.ra.billing.line']
+        items = self.line_ids.filtered(lambda line: not line.display_type)
+        scaffolding = self.line_ids - items
+
+        bills = []
+        for line in items:
+            if line.boq_id and line.boq_id not in bills:
+                bills.append(line.boq_id)
+
+        if len(bills) < 2:
+            # One bill, or items written by hand: a heading over the
+            # whole sheet names what the whole sheet already is.
+            scaffolding.unlink()
+            self._renumber_lines(items)
+            return
+
+        kept = {
+            (line.display_type, line.boq_id): line for line in scaffolding
+        }
+        ordered = []
+        for bill in bills:
+            for kind in ('line_section', 'line_subtotal'):
+                line = kept.pop((kind, bill), None)
+                if line is None:
+                    line = Line.create(dict(
+                        self._scaffolding_values(kind, bill),
+                        billing_id=self.id))
+                else:
+                    # Re-stated every time: a bill renamed after its
+                    # heading was written would otherwise keep the old
+                    # name on the sheet.
+                    line.boq_line_description = (
+                        bill.display_name if kind == 'line_section'
+                        else self._bill_total_label(bill))
+                if kind == 'line_section':
+                    ordered.append(line)
+                    ordered.extend(
+                        items.filtered(lambda i: i.boq_id == bill))
+                else:
+                    ordered.append(line)
+
+        # Items written by hand go last, under no heading.
+        ordered.extend(items.filtered(lambda line: not line.boq_id))
+        # Whatever is still in `kept` heads a bill that has come off the
+        # certificate since it was written.
+        for line in kept.values():
+            line.unlink()
+
+        self._renumber_lines(ordered)
+
     def action_relayout_lines(self):
         """Re-order the sheet from the button above the table.
 
@@ -917,7 +984,7 @@ class ConstructionRABillingLayout(models.Model):
         row is left -- so re-ordering is asked for rather than guessed at.
         """
         for certificate in self:
-            certificate._relayout_lines()
+            certificate._relayout_saved_lines()
         return True
 
 
