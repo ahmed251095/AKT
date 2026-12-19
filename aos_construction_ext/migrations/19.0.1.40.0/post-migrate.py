@@ -18,6 +18,20 @@ document signed. This is not someone editing the document: the bill a
 line already belongs to is being written down where the ORM dropped it,
 and no figure anybody agreed to moves.
 
+Run after the module loads, not before it, and that is not a
+preference. A pre-migration runs before Odoo has loaded this module's
+own fields: the registry at that moment holds `construction.ra.billing.line`
+as the base module defines it, with no `display_type` and no `boq_id` on
+it, so searching on either one is an invalid-field error that takes the
+whole upgrade down. The same file as a pre-migration failed exactly
+that way:
+
+    ValueError: Invalid field construction.ra.billing.line.display_type
+                in condition ('display_type', '!=', False)
+
+Everything this file touches is a field this module adds, so it belongs
+after the load, where the registry is whole.
+
 Items are matched through the bill item they measure. Headings and
 totals carry no item, so they are matched on the bill name they were
 written with, against the bills their own certificate has picked.
@@ -94,8 +108,10 @@ def _backfill_scaffolding(cr, env):
 
 def migrate(cr, version):
     if not _has_column(cr, 'boq_id'):
-        _logger.info('aos_construction_ext: no boq_id column yet; the '
-                     'upgrade will create and fill it.')
+        # Nothing to fill: a database that never carried the field has no
+        # column of nulls to repair.
+        _logger.info('aos_construction_ext: no boq_id column; nothing to '
+                     'backfill.')
         return
     _backfill_items(cr)
     _backfill_scaffolding(cr, api.Environment(cr, SUPERUSER_ID, {}))
