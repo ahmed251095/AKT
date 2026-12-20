@@ -83,6 +83,27 @@ class ConstructionRABilling(models.Model):
                     'Billing period end cannot be earlier than start.'))
 
     # ------------------------------------------------------------------
+    # Stockpiled materials
+    # ------------------------------------------------------------------
+    #: Material delivered to site and not yet built in. Kept on its own
+    #: tab and summed separately: it is not measured against the bill, so
+    #: it has no cumulative quantity, no contract quantity and no place
+    #: among the items.
+    stockpile_ids = fields.One2many(
+        'construction.ra.billing.stockpile', 'billing_id',
+        string='Stockpiled Materials', copy=True)
+    stockpile_total = fields.Monetary(
+        string='Stockpile Total', compute='_compute_stockpile_total',
+        store=True, currency_field='currency_id',
+        help='Σ Disbursement Amount (stockpiled materials)')
+
+    @api.depends('stockpile_ids.disbursement_amount')
+    def _compute_stockpile_total(self):
+        for certificate in self:
+            certificate.stockpile_total = sum(
+                certificate.stockpile_ids.mapped('disbursement_amount'))
+
+    # ------------------------------------------------------------------
     # What is actually payable
     # ------------------------------------------------------------------
     #: The net payable is struck against the disbursement, not against

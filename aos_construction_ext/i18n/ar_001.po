@@ -2105,6 +2105,7 @@ msgstr "البنك المُصدِر"
 #. odoo-python
 #: code:addons/aos_construction_ext/models/construction_boq_line.py:0
 #: code:addons/aos_construction_ext/models/construction_tender_line.py:0
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__name
 msgid "Item"
 msgstr "بند"
 
@@ -3068,6 +3069,7 @@ msgstr "كميات مرصودة بالفعل"
 #. module: aos_construction_ext
 #. odoo-python
 #: code:addons/aos_construction_ext/controllers/main.py:0
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__qty
 msgid "Quantity"
 msgstr "الكمية"
 
@@ -4298,6 +4300,7 @@ msgstr "تحت التسليم"
 #. module: aos_construction_ext
 #. odoo-python
 #: code:addons/aos_construction_ext/controllers/main.py:0
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__uom_id
 msgid "Unit"
 msgstr "الوحدة"
 
@@ -4783,3 +4786,55 @@ msgid ""
 msgstr ""
 "الرقم ده مش مساوي لإجمالي الصرف. راجع الكميات على المستخلص ده وعلى اللي "
 "قبله."
+
+#. module: aos_construction_ext
+#: model:ir.model,name:aos_construction_ext.model_construction_ra_billing_stockpile
+msgid "Certificate Stockpiled Materials"
+msgstr "تشوينات المستخلص"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__billing_id
+msgid "Certificate"
+msgstr "المستخلص"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__name
+msgid "The material delivered to site."
+msgstr "المادة الموردة للموقع."
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__product_id
+msgid "Optional. The catalogue product, where the material is one."
+msgstr "اختياري. المنتج من الكتالوج، لو المادة ليها منتج."
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__amount
+msgid "Quantity × Unit Rate"
+msgstr "⁦الكمية × سعر الوحدة⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__stockpile_ids
+#: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
+msgid "Stockpiled Materials"
+msgstr "التشوينات"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__stockpile_total
+msgid "Stockpile Total"
+msgstr "إجمالي التشوينات"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__stockpile_total
+msgid "Σ Disbursement Amount (stockpiled materials)"
+msgstr "⁦Σ مبلغ الصرف (التشوينات)⁩"
+
+#. module: aos_construction_ext
+#: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
+msgid "Items"
+msgstr "البنود"
+
+#. module: aos_construction_ext
+#. odoo-python
+#: code:addons/aos_construction_ext/models/construction_billing_stockpile.py:0
+msgid "This certificate is approved, so its stockpiled materials cannot be changed. Reset it to draft first."
+msgstr "المستخلص ده معتمد، فتشويناته مش هتتغير. ارجعه مسودة الأول."

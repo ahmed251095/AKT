@@ -132,6 +132,45 @@
         <attribute name="decoration-info">display_type == 'line_section'</attribute>
       </xpath>
 
+      <!-- Two sheets, one notebook. The base form lays the items out
+           flat, and material delivered to site does not belong among
+           them: a stockpile is not measured against a contract
+           quantity, has no cumulative figure and no bill item behind
+           it at all. On its own page it reads as what it is, and the summary
+           stays within reach of the table it sums instead of a screen
+           and a half below it.
+
+           The notebook is built empty here and the items are moved into
+           it by the xpath after this one. A page cannot be opened in
+           one spec and closed in another; each spec has to be
+           well-formed XML on its own, so the move is how the existing
+           table gets inside a page that did not exist before. -->
+      <xpath expr="//field[@name='line_ids']" position="before">
+        <notebook>
+          <page string="Items" name="certificate_items"/>
+          <page string="Stockpiled Materials" name="certificate_stockpile">
+            <field name="stockpile_ids"
+                   readonly="state in ('approved', 'invoiced', 'paid')">
+              <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="product_id" optional="hide"/>
+                <field name="uom_id" optional="show"/>
+                <field name="qty" sum="Total"/>
+                <field name="unit_rate"/>
+                <field name="amount" readonly="1" sum="Total"/>
+                <field name="disbursement_percent"/>
+                <field name="disbursement_amount" readonly="1" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+              </list>
+            </field>
+          </page>
+        </notebook>
+      </xpath>
+      <xpath expr="//page[@name='certificate_items']" position="inside">
+        <xpath expr="//field[@name='line_ids']" position="move"/>
+      </xpath>
+
       <!-- A certificate is measured item by item, not phase by phase, so
            neither the phase nor the work order is on the sheet until
            someone turns it on from the column picker. -->
@@ -207,6 +246,11 @@
              off the cumulative series. This one is what the invoice is
              drawn for. -->
         <field name="disbursement_total" readonly="1"/>
+        <!-- Read beside the disbursement, not folded into it. What the
+             stockpile releases is a figure of its own until somebody
+             says it should be added to what is payable. -->
+        <field name="stockpile_total" readonly="1"
+               invisible="not stockpile_ids"/>
       </xpath>
 
       <!-- Odoo 19 refuses @string as an xpath selector, and the field is
