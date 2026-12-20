@@ -365,6 +365,7 @@ msgstr "المصروف حتى الآن"
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.report_tender_cover_letter
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_project_form_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__amount_display
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__amount
 msgid "Amount"
 msgstr "المبلغ"
 
@@ -1158,6 +1159,7 @@ msgstr "عدد الطاقم × عدد الورديات: العمالة التي 
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_salary_distribution_line__currency_id
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_subcontract_line__currency_id
 #: model:ir.model.fields,field_description:aos_construction_ext.field_hr_employee__currency_id
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__currency_id
 msgid "Currency"
 msgstr "العملة"
 
@@ -1346,6 +1348,7 @@ msgstr "صرف العهدة"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_percent
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__disbursement_percent
 msgid "Disbursement %"
 msgstr "نسبة الصرف"
 
@@ -3391,6 +3394,7 @@ msgstr "سبتمبر ٢٠٢٦"
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_labour_line__sequence
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_labour_type__sequence
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_subcontract_line__sequence
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__sequence
 msgid "Sequence"
 msgstr "الترتيب"
 
@@ -4309,6 +4313,7 @@ msgstr "الوحدة"
 #: code:addons/aos_construction_ext/controllers/main.py:0
 #: model:ir.model.fields,field_description:aos_construction_management.field_construction_boq_line__unit_rate
 #: model:ir.model.fields,field_description:aos_construction_management.field_construction_tender_line__unit_rate
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__unit_rate
 msgid "Unit Rate"
 msgstr "سعر الوحدة"
 
@@ -4838,3 +4843,23 @@ msgstr "البنود"
 #: code:addons/aos_construction_ext/models/construction_billing_stockpile.py:0
 msgid "This certificate is approved, so its stockpiled materials cannot be changed. Reset it to draft first."
 msgstr "المستخلص ده معتمد، فتشويناته مش هتتغير. ارجعه مسودة الأول."
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__disbursement_amount
+msgid "Disbursement Amount"
+msgstr "مبلغ الصرف"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__product_id
+msgid "Product"
+msgstr "المنتج"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__disbursement_amount
+msgid "Amount × Disbursement %"
+msgstr "⁦المبلغ × نسبة الصرف %⁩"
+
+#. module: aos_construction_ext
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__disbursement_percent
+msgid "How much of this item's amount is paid out. 100 is all of it; 80 on an amount of 100 disburses 80."
+msgstr "نسبة مبلغ البند اللي بتتصرف. 100 يعني كله؛ 80 على مبلغ 100 بتصرف 80."
