@@ -85,23 +85,36 @@ class ConstructionRABilling(models.Model):
     # ------------------------------------------------------------------
     # Stockpiled materials
     # ------------------------------------------------------------------
-    #: Material delivered to site and not yet built in. Kept on its own
-    #: tab and summed separately: it is not measured against the bill, so
-    #: it has no cumulative quantity, no contract quantity and no place
-    #: among the items.
+    #: The two sheets, over the one table of lines.
+    #:
+    #: `line_ids` is the base's own field, narrowed to the work: every
+    #: figure the base reads off it -- the total, the invoice, what the
+    #: series carries forward -- is about measured work, and material
+    #: standing on site has no business in any of them. The narrowing is
+    #: a domain rather than a new field so none of that has to be found
+    #: and changed.
+    #:
+    #: Odoo keeps the domain on both sides: a line added through either
+    #: field is created with that field's `kind`, so the two sheets
+    #: cannot leak into one another.
+    line_ids = fields.One2many(domain=[('kind', '=', 'work')])
     stockpile_ids = fields.One2many(
-        'construction.ra.billing.stockpile', 'billing_id',
-        string='Stockpiled Materials', copy=True)
+        'construction.ra.billing.line', 'billing_id',
+        string='Stockpiled Materials', copy=True,
+        domain=[('kind', '=', 'stockpile')])
+
     stockpile_total = fields.Monetary(
         string='Stockpile Total', compute='_compute_stockpile_total',
         store=True, currency_field='currency_id',
-        help='Σ Disbursement Amount (stockpiled materials)')
+        help='Σ Disbursement Due (stockpiled materials)')
 
-    @api.depends('stockpile_ids.disbursement_amount')
+    @api.depends('stockpile_ids.disbursement_due')
     def _compute_stockpile_total(self):
         for certificate in self:
             certificate.stockpile_total = sum(
-                certificate.stockpile_ids.mapped('disbursement_amount'))
+                certificate.stockpile_ids.filtered(
+                    lambda line: not line.display_type
+                ).mapped('disbursement_due'))
 
     # ------------------------------------------------------------------
     # What is actually payable
@@ -781,22 +794,49 @@ class ConstructionRABillingFromBoq(models.Model):
             self.boq_ids |= measured
             bills |= measured
 
-        items = bills.line_ids.filtered(lambda item: not item.is_section)
-        items -= on_certificate
-        if items:
-            # Assigning a recordset rather than a list of commands: on a
-            # certificate that has not been saved yet, commands are applied
-            # to an empty value and the lines already on the form would go.
-            certified_before = self._certified_before(items)
-            lines = self.line_ids
-            for item in items:
-                lines |= self.env['construction.ra.billing.line'].new(
-                    self._boq_line_values(item, certified_before))
-            self.line_ids = lines
+        on_stockpile = self.stockpile_ids.boq_line_id._origin
+        dropped_stock = self.stockpile_ids.filtered(
+            lambda line: line.boq_line_id._origin.boq_id in dropped)
+        if dropped_stock:
+            self.stockpile_ids -= dropped_stock
 
-        # Whatever the pick changed -- a bill added, a bill taken off --
-        # the sheet is laid out again around what is left on it.
-        self._relayout_lines()
+        every_item = bills.line_ids.filtered(lambda item: not item.is_section)
+
+        # Both sheets are laid out from the same bills. The work sheet is
+        # what the period measured; the stockpile is what was delivered
+        # against the same items and not built in yet, so it carries the
+        # same list and is measured into separately.
+        for sheet, kind, already in (
+            ('line_ids', 'work', on_certificate),
+            ('stockpile_ids', 'stockpile', on_stockpile),
+        ):
+            items = every_item - already
+            if not items:
+                continue
+            # Assigning a recordset rather than a list of commands: on a
+            # certificate that has not been saved yet, commands are
+            # applied to an empty value and the lines already on the form
+            # would go.
+            certified_before = self._certified_before(items)
+            lines = self[sheet]
+            for item in items:
+                values = self._boq_line_values(item, certified_before)
+                values['kind'] = kind
+                if kind == 'stockpile':
+                    # A delivery is not a measurement: the quantity
+                    # carried forward from earlier certificates belongs
+                    # to the work sheet, and starting a stockpile line at
+                    # anything but zero would claim material nobody has
+                    # said arrived.
+                    values['qty_previous'] = 0.0
+                    values['qty_current'] = 0.0
+                lines |= self.env['construction.ra.billing.line'].new(values)
+            self[sheet] = lines
+
+        # Whatever the pick changed, a bill added or a bill taken off,
+        # both sheets are laid out again around what is left on them.
+        for sheet, kind in self.SHEETS:
+            self._relayout_lines(sheet, kind)
 
         if measured:
             return {'warning': {
@@ -844,8 +884,12 @@ class ConstructionRABillingLayout(models.Model):
         for certificate in self:
             certificate.boq_count = len(certificate.boq_ids)
 
-    def _relayout_lines(self):
-        """Order the lines bill by bill, each headed and footed.
+    #: The two sheets, by the field that holds each and the kind of line
+    #: it carries. Everything that lays a sheet out walks this.
+    SHEETS = (('line_ids', 'work'), ('stockpile_ids', 'stockpile'))
+
+    def _relayout_lines(self, sheet='line_ids', kind='work'):
+        """Order one sheet bill by bill, each headed and footed.
 
         Written for the form. The lines arrive as unsaved records while a
         certificate is open, so they are assembled as a recordset and
@@ -855,7 +899,8 @@ class ConstructionRABillingLayout(models.Model):
         """
         self.ensure_one()
         Line = self.env['construction.ra.billing.line']
-        items = self.line_ids.filtered(lambda line: not line.display_type)
+        on_sheet = self[sheet]
+        items = on_sheet.filtered(lambda line: not line.display_type)
 
         # The bills in the order their items were laid out, which is the
         # order they were picked. An item written by hand carries no bill
@@ -866,8 +911,8 @@ class ConstructionRABillingLayout(models.Model):
                 bills.append(line.boq_id)
 
         if len(bills) < 2:
-            if len(items) != len(self.line_ids):
-                self.line_ids = items
+            if len(items) != len(on_sheet):
+                self[sheet] = items
             self._renumber_lines(items)
             return
 
@@ -876,7 +921,7 @@ class ConstructionRABillingLayout(models.Model):
         # a surveyor had dragged them into, and churn the ids for nothing.
         kept = {
             (line.display_type, line.boq_id): line
-            for line in self.line_ids if line.display_type
+            for line in on_sheet if line.display_type
         }
 
         ordered = Line.browse()
@@ -884,7 +929,7 @@ class ConstructionRABillingLayout(models.Model):
             heading = kept.get(('line_section', bill))
             if not heading:
                 heading = Line.new(self._scaffolding_values(
-                    'line_section', bill))
+                    'line_section', bill, kind))
             else:
                 heading.boq_line_description = bill.display_name
             ordered |= heading
@@ -894,7 +939,7 @@ class ConstructionRABillingLayout(models.Model):
             total = kept.get(('line_subtotal', bill))
             if not total:
                 total = Line.new(self._scaffolding_values(
-                    'line_subtotal', bill))
+                    'line_subtotal', bill, kind))
             else:
                 total.boq_line_description = self._bill_total_label(bill)
             ordered |= total
@@ -903,14 +948,14 @@ class ConstructionRABillingLayout(models.Model):
         # no bill and inventing one for them would say they do.
         ordered |= items.filtered(lambda line: not line.boq_id)
 
-        self.line_ids = ordered
+        self[sheet] = ordered
         self._renumber_lines(ordered)
 
     def _bill_total_label(self, bill):
         return self.env._('Total of %(bill)s', bill=bill.display_name)
 
-    def _scaffolding_values(self, display_type, bill):
-        """A heading or a total line for one bill.
+    def _scaffolding_values(self, display_type, bill, kind='work'):
+        """A heading or a total line for one bill, on one sheet.
 
         `boq_line_description` is required on the base line and is what
         the row reads, so it carries the name either way.
@@ -918,6 +963,7 @@ class ConstructionRABillingLayout(models.Model):
         self.ensure_one()
         return {
             'display_type': display_type,
+            'kind': kind,
             'boq_id': bill.id,
             'boq_line_description': (
                 bill.display_name if display_type == 'line_section'
@@ -929,7 +975,7 @@ class ConstructionRABillingLayout(models.Model):
         for position, line in enumerate(lines, start=1):
             line.sequence = position * 10
 
-    def _relayout_saved_lines(self):
+    def _relayout_saved_lines(self, sheet='line_ids', kind='work'):
         """The same shape, on a certificate that is already in the table.
 
         `_relayout_lines` above is written for the form: it assembles the
@@ -947,8 +993,9 @@ class ConstructionRABillingLayout(models.Model):
         """
         self.ensure_one()
         Line = self.env['construction.ra.billing.line']
-        items = self.line_ids.filtered(lambda line: not line.display_type)
-        scaffolding = self.line_ids - items
+        on_sheet = self[sheet]
+        items = on_sheet.filtered(lambda line: not line.display_type)
+        scaffolding = on_sheet - items
 
         bills = []
         for line in items:
@@ -967,20 +1014,20 @@ class ConstructionRABillingLayout(models.Model):
         }
         ordered = []
         for bill in bills:
-            for kind in ('line_section', 'line_subtotal'):
-                line = kept.pop((kind, bill), None)
+            for row_kind in ('line_section', 'line_subtotal'):
+                line = kept.pop((row_kind, bill), None)
                 if line is None:
                     line = Line.create(dict(
-                        self._scaffolding_values(kind, bill),
+                        self._scaffolding_values(row_kind, bill, kind),
                         billing_id=self.id))
                 else:
                     # Re-stated every time: a bill renamed after its
                     # heading was written would otherwise keep the old
                     # name on the sheet.
                     line.boq_line_description = (
-                        bill.display_name if kind == 'line_section'
+                        bill.display_name if row_kind == 'line_section'
                         else self._bill_total_label(bill))
-                if kind == 'line_section':
+                if row_kind == 'line_section':
                     ordered.append(line)
                     ordered.extend(
                         items.filtered(lambda i: i.boq_id == bill))
@@ -1005,7 +1052,8 @@ class ConstructionRABillingLayout(models.Model):
         row is left -- so re-ordering is asked for rather than guessed at.
         """
         for certificate in self:
-            certificate._relayout_saved_lines()
+            for sheet, kind in self.SHEETS:
+                certificate._relayout_saved_lines(sheet, kind)
         return True
 
 
@@ -1019,6 +1067,26 @@ class ConstructionRABillingLine(models.Model):
     # base module makes it required, which stops a whole bill from being
     # laid out at once.
     product_id = fields.Many2one(string='Product / Service', required=False)
+
+    # ------------------------------------------------------------------
+    # Work, or material standing on site
+    # ------------------------------------------------------------------
+    #: Which sheet the line belongs to.
+    #:
+    #: A certificate argues two things against the same bills: the work
+    #: measured this period, and the material delivered for work not done
+    #: yet. They are read on separate tabs and totalled separately, but
+    #: they are the same shape all the way down -- the same bill item, the
+    #: same rate, the same released share, the same headings between
+    #: bills -- so they are the same model with a flag, not two models
+    #: with one copied from the other. A second model would have meant a
+    #: second copy of every formula on this one, free to drift from it.
+    kind = fields.Selection([
+        ('work', 'Work'),
+        ('stockpile', 'Stockpile'),
+    ], string='Line Kind', default='work', required=True, index=True,
+        help='Work is measured this period. Stockpile is material '
+             'delivered to site and not yet built in.')
 
     # ------------------------------------------------------------------
     # Bills laid out one after another

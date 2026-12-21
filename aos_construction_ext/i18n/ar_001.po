@@ -358,18 +358,6 @@ msgid "Already Issued"
 msgstr "المصروف حتى الآن"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_custody_disburse__amount
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_custody_line__amount
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_custody_return__amount
-#: model_terms:ir.ui.view,arch_db:aos_construction_ext.report_project_profit_statement
-#: model_terms:ir.ui.view,arch_db:aos_construction_ext.report_tender_cover_letter
-#: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_project_form_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__amount_display
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__amount
-msgid "Amount"
-msgstr "المبلغ"
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_custody__amount
 msgid "Amount Issued"
 msgstr "المبلغ المصروف"
@@ -1150,21 +1138,6 @@ msgstr "عدد الطاقم × عدد الورديات: العمالة التي 
 
 #. module: aos_construction_ext
 #. odoo-python
-#: code:addons/aos_construction_ext/controllers/main.py:0
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_custody__currency_id
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_custody_line__currency_id
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_labour_line__currency_id
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_labour_type__currency_id
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_salary_distribution__currency_id
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_salary_distribution_line__currency_id
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_subcontract_line__currency_id
-#: model:ir.model.fields,field_description:aos_construction_ext.field_hr_employee__currency_id
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__currency_id
-msgid "Currency"
-msgstr "العملة"
-
-#. module: aos_construction_ext
-#. odoo-python
 #: code:addons/aos_construction_ext/models/construction_custody.py:0
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_custody_disburse__custody_id
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_custody_line__custody_id
@@ -1345,12 +1318,6 @@ msgstr "صرف عهدة نقدية"
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_custody_disburse_form
 msgid "Disburse Custody"
 msgstr "صرف العهدة"
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_percent
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__disbursement_percent
-msgid "Disbursement %"
-msgstr "نسبة الصرف"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__disbursement_due
@@ -2103,14 +2070,6 @@ msgstr "المصروف ناقص المسوّى والمرتجع. الرقم ال
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_tender__bid_bond_bank_id
 msgid "Issuing Bank"
 msgstr "البنك المُصدِر"
-
-#. module: aos_construction_ext
-#. odoo-python
-#: code:addons/aos_construction_ext/models/construction_boq_line.py:0
-#: code:addons/aos_construction_ext/models/construction_tender_line.py:0
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__name
-msgid "Item"
-msgstr "بند"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_purchase_order_line__boq_cost_rate
@@ -3070,13 +3029,6 @@ msgid "Quantities already measured"
 msgstr "كميات مرصودة بالفعل"
 
 #. module: aos_construction_ext
-#. odoo-python
-#: code:addons/aos_construction_ext/controllers/main.py:0
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__qty
-msgid "Quantity"
-msgstr "الكمية"
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_boq_line__qty_variance
 msgid "Quantity Variance"
 msgstr "فرق الكمية"
@@ -3386,17 +3338,6 @@ msgstr "سعر البيع"
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_salary_distribution_form
 msgid "September 2026"
 msgstr "سبتمبر ٢٠٢٦"
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_authority_type__sequence
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_document__sequence
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_document_type__sequence
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_labour_line__sequence
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_labour_type__sequence
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_subcontract_line__sequence
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__sequence
-msgid "Sequence"
-msgstr "الترتيب"
 
 #. module: aos_construction_ext
 #. odoo-python
@@ -4303,22 +4244,6 @@ msgstr "تحت التسليم"
 
 #. module: aos_construction_ext
 #. odoo-python
-#: code:addons/aos_construction_ext/controllers/main.py:0
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__uom_id
-msgid "Unit"
-msgstr "الوحدة"
-
-#. module: aos_construction_ext
-#. odoo-python
-#: code:addons/aos_construction_ext/controllers/main.py:0
-#: model:ir.model.fields,field_description:aos_construction_management.field_construction_boq_line__unit_rate
-#: model:ir.model.fields,field_description:aos_construction_management.field_construction_tender_line__unit_rate
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__unit_rate
-msgid "Unit Rate"
-msgstr "سعر الوحدة"
-
-#. module: aos_construction_ext
-#. odoo-python
 #: code:addons/aos_construction_ext/wizard/construction_boq_import.py:0
 msgid "Units brought back out of the archive so the items could use them: %s."
 msgstr "وحدات اترجعت من الأرشيف عشان البنود تستخدمها: %s."
@@ -4793,31 +4718,6 @@ msgstr ""
 "قبله."
 
 #. module: aos_construction_ext
-#: model:ir.model,name:aos_construction_ext.model_construction_ra_billing_stockpile
-msgid "Certificate Stockpiled Materials"
-msgstr "تشوينات المستخلص"
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__billing_id
-msgid "Certificate"
-msgstr "المستخلص"
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__name
-msgid "The material delivered to site."
-msgstr "المادة الموردة للموقع."
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__product_id
-msgid "Optional. The catalogue product, where the material is one."
-msgstr "اختياري. المنتج من الكتالوج، لو المادة ليها منتج."
-
-#. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__amount
-msgid "Quantity × Unit Rate"
-msgstr "⁦الكمية × سعر الوحدة⁩"
-
-#. module: aos_construction_ext
 #: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing__stockpile_ids
 #: model_terms:ir.ui.view,arch_db:aos_construction_ext.view_construction_ra_billing_form_ext
 msgid "Stockpiled Materials"
@@ -4845,21 +4745,21 @@ msgid "This certificate is approved, so its stockpiled materials cannot be chang
 msgstr "المستخلص ده معتمد، فتشويناته مش هتتغير. ارجعه مسودة الأول."
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__disbursement_amount
-msgid "Disbursement Amount"
-msgstr "مبلغ الصرف"
+#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_line__kind
+msgid "Line Kind"
+msgstr "نوع السطر"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,field_description:aos_construction_ext.field_construction_ra_billing_stockpile__product_id
-msgid "Product"
-msgstr "المنتج"
+#: model:ir.model.fields,selection:aos_construction_ext.field_construction_ra_billing_line__kind
+msgid "Work"
+msgstr "أعمال"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__disbursement_amount
-msgid "Amount × Disbursement %"
-msgstr "⁦المبلغ × نسبة الصرف %⁩"
+#: model:ir.model.fields,selection:aos_construction_ext.field_construction_ra_billing_line__kind
+msgid "Stockpile"
+msgstr "تشوينات"
 
 #. module: aos_construction_ext
-#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_stockpile__disbursement_percent
-msgid "How much of this item's amount is paid out. 100 is all of it; 80 on an amount of 100 disburses 80."
-msgstr "نسبة مبلغ البند اللي بتتصرف. 100 يعني كله؛ 80 على مبلغ 100 بتصرف 80."
+#: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing_line__kind
+msgid "Work is measured this period. Stockpile is material delivered to site and not yet built in."
+msgstr "الأعمال هي اللي اتقاست الفترة دي. التشوينات هي المواد الموردة للموقع واللي لسه ماتنفذتش."

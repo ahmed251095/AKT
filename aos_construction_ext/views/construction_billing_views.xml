@@ -149,19 +149,64 @@
         <notebook>
           <page string="Items" name="certificate_items"/>
           <page string="Stockpiled Materials" name="certificate_stockpile">
-            <field name="stockpile_ids"
+            <!-- The same sheet as the items, measured into separately.
+                 Material delivered against a bill item is argued at the
+                 same rate and the same released share as the work, so
+                 the columns and the formulas are the ones the surveyor
+                 already reads; what differs is only which quantities go
+                 in. Same renderer too, so a bill's heading reads as one
+                 cell here as well. -->
+            <field name="stockpile_ids" widget="bill_sheet_one2many"
+                   context="{'default_kind': 'stockpile'}"
                    readonly="state in ('approved', 'invoiced', 'paid')">
-              <list editable="bottom">
+              <list editable="bottom"
+                    decoration-bf="display_type"
+                    decoration-info="display_type == 'line_section'"
+                    decoration-warning="qty_over_contract">
                 <field name="sequence" widget="handle"/>
-                <field name="name"/>
-                <field name="product_id" optional="hide"/>
-                <field name="uom_id" optional="show"/>
-                <field name="qty" sum="Total"/>
-                <field name="unit_rate"/>
-                <field name="amount" readonly="1" sum="Total"/>
-                <field name="disbursement_percent"/>
-                <field name="disbursement_amount" readonly="1" sum="Total"/>
+                <field name="item_no" optional="show"
+                       invisible="display_type"/>
+                <field name="qty_over_contract" column_invisible="True"/>
+                <field name="display_type" column_invisible="True"/>
+                <field name="kind" column_invisible="True"/>
                 <field name="currency_id" column_invisible="True"/>
+                <field name="boq_id" optional="hide" readonly="1"/>
+                <field name="boq_line_id" optional="show"
+                       invisible="display_type"
+                       domain="[('boq_id', 'in', parent.boq_ids), ('is_section', '=', False)]"
+                       options="{'no_create': True, 'no_quick_create': True}"/>
+                <field name="boq_line_description"/>
+                <field name="work_type" optional="hide"
+                       invisible="display_type"/>
+                <field name="uom_id" optional="show"
+                       invisible="display_type"/>
+                <field name="boq_qty" optional="show" sum="Total"
+                       invisible="display_type"/>
+                <field name="qty_previous" optional="show" sum="Total"
+                       invisible="display_type"/>
+                <field name="qty_current" optional="show" sum="Total"
+                       invisible="display_type"/>
+                <field name="qty_cumulative" optional="show" sum="Total"
+                       readonly="1" invisible="display_type"/>
+                <field name="qty_remaining" optional="hide" sum="Total"
+                       readonly="1" invisible="display_type"/>
+                <field name="progress_percent" optional="hide" readonly="1"
+                       widget="percentage" invisible="display_type"/>
+                <field name="unit_rate" optional="show"
+                       invisible="display_type"/>
+                <field name="amount_display" readonly="1" optional="show"
+                       invisible="display_type == 'line_section'"/>
+                <field name="disbursement_percent" optional="show"
+                       invisible="display_type"/>
+                <field name="disbursement_percent_remaining" readonly="1"
+                       optional="hide" invisible="display_type"/>
+                <field name="due_display" readonly="1" optional="show"
+                       invisible="display_type == 'line_section'"/>
+                <field name="cumulative_display" readonly="1" optional="hide"
+                       invisible="display_type == 'line_section'"/>
+                <field name="amount" column_invisible="True"/>
+                <field name="disbursement_due" column_invisible="True"/>
+                <field name="disbursement_cumulative" column_invisible="True"/>
               </list>
             </field>
           </page>
@@ -169,6 +214,15 @@
       </xpath>
       <xpath expr="//page[@name='certificate_items']" position="inside">
         <xpath expr="//field[@name='line_ids']" position="move"/>
+      </xpath>
+
+      <!-- The item is picked from the bills this certificate is
+           measured against, not from every bill on the project. Picking
+           the bills is the first thing done on the sheet, and until it
+           is done there is nothing to measure. -->
+      <xpath expr="//field[@name='line_ids']/list/field[@name='boq_line_id']"
+             position="attributes">
+        <attribute name="domain">[('boq_id', 'in', parent.boq_ids), ('is_section', '=', False)]</attribute>
       </xpath>
 
       <!-- A certificate is measured item by item, not phase by phase, so
