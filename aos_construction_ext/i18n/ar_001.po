@@ -4533,8 +4533,8 @@ msgstr "منها مفوتر"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__total_amount
-msgid "Σ Amount"
-msgstr "⁦Σ المبلغ⁩"
+msgid "Σ Amount + Stockpile Total"
+msgstr "⁦Σ المبلغ + إجمالي التشوينات⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_billed
@@ -4564,8 +4564,8 @@ msgstr "⁦Σ إجمالي الصرف (المستخلصات المعتمدة ا�
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
-msgid "Σ Cumulative Disbursement"
-msgstr "⁦Σ الصرف التراكمي⁩"
+msgid "Σ Cumulative Disbursement + Stockpile Total"
+msgstr "⁦Σ الصرف التراكمي + إجمالي التشوينات⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total

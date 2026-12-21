@@ -137,11 +137,22 @@ class ConstructionRABilling(models.Model):
     #: The full `depends` is restated and not only what this adds: Odoo
     #: reads the dependencies off the last definition of the method, so
     #: anything left out here stops triggering the recompute at all.
-    @api.depends('line_ids.amount', 'disbursement_total', 'previous_billed',
-                 'retention_percent', 'advance_recovery', 'other_deductions')
+    @api.depends('line_ids.amount', 'stockpile_total', 'disbursement_total',
+                 'previous_billed', 'retention_percent', 'advance_recovery',
+                 'other_deductions')
     def _compute_amounts(self):
         super()._compute_amounts()
         for certificate in self:
+            # The base totals the work. Material standing on site is owed
+            # for too, so what it releases is added on, and the two
+            # figures struck against the total follow it up: the net is
+            # the total, and the retention is withheld against the whole
+            # of what the certificate is worth.
+            certificate.total_amount += certificate.stockpile_total
+            certificate.net_amount = certificate.total_amount
+            certificate.retention_amount = (
+                certificate.net_amount * certificate.retention_percent
+                / 100.0)
             certificate.net_payable = (
                 certificate.disbursement_total
                 - certificate.retention_amount
@@ -278,7 +289,8 @@ class ConstructionRABilling(models.Model):
     # Arabic words: correct characters, reversed meaning. Each translated
     # formula is isolated left-to-right in the .po file, which is why
     # those strings open with U+2066 and close with U+2069.
-    total_amount = fields.Monetary(help='Σ Amount')
+    total_amount = fields.Monetary(
+        help='Σ Amount + Stockpile Total')
     previous_billed = fields.Monetary(
         help='Σ Net Amount (earlier approved certificates)')
     net_amount = fields.Monetary(help='Total Amount')
@@ -361,13 +373,14 @@ class ConstructionRABilling(models.Model):
     cumulative_disbursement_gross = fields.Monetary(
         string='Gross Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_gross', store=True,
-        help='Σ Cumulative Disbursement')
+        help='Σ Cumulative Disbursement + Stockpile Total')
 
-    @api.depends('line_ids.disbursement_cumulative')
+    @api.depends('line_ids.disbursement_cumulative', 'stockpile_total')
     def _compute_cumulative_disbursement_gross(self):
         for certificate in self:
             certificate.cumulative_disbursement_gross = sum(
-                certificate.line_ids.mapped('disbursement_cumulative'))
+                certificate.line_ids.mapped('disbursement_cumulative')
+            ) + certificate.stockpile_total
 
     #: The same figure net of retention, and the last line of the summary.
     #: The contract holds a share of every certificate back until the works
