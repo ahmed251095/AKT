@@ -105,6 +105,54 @@ def _carry_old_stockpile(cr):
                  'its registry records go with the upgrade.')
 
 
+#: The certificate form as this module extends it. It has to go before
+#: anything reads it.
+EXT_FORM = 'view_construction_ra_billing_form_ext'
+
+
+def _drop_stale_form(cr):
+    """Take the stored certificate form out of reach.
+
+    Odoo validates a view against the whole inherited tree it belongs
+    to, as the database still holds it. The stored copy of this form is
+    the one from 19.0.1.44.0, where the stockpile tab was a sheet over a
+    model of its own that had a field called `name`. The stockpile is
+    the certificate's own line model now, and that model has no `name`,
+    so the stored arch describes a field that cannot exist.
+
+    Nothing in the upgrade reaches this file's own view record before
+    the failure: Odoo checks the tree while loading some *other*
+    extension of the same form, and the first one it loads takes the
+    whole upgrade down with it:
+
+        Field "name" does not exist in model "construction.ra.billing.line"
+        while parsing .../construction_percentage_fix_views.xml:44
+
+    The view is deleted rather than patched. It is generated from this
+    module's XML, so there is nothing in the stored copy worth keeping,
+    and the load that follows writes it again from the file. The
+    external id goes with it so the record is recreated cleanly rather
+    than updated in place.
+    """
+    cr.execute("""
+        DELETE FROM ir_ui_view
+         WHERE id IN (SELECT res_id FROM ir_model_data
+                       WHERE module = 'aos_construction_ext'
+                         AND model = 'ir.ui.view'
+                         AND name = %s)
+    """, (EXT_FORM,))
+    dropped = cr.rowcount
+    cr.execute("""
+        DELETE FROM ir_model_data
+         WHERE module = 'aos_construction_ext'
+           AND model = 'ir.ui.view'
+           AND name = %s
+    """, (EXT_FORM,))
+    _logger.info('aos_construction_ext: dropped %s stale copy of %s; the '
+                 'upgrade writes it again from the file.', dropped, EXT_FORM)
+
+
 def migrate(cr, version):
+    _drop_stale_form(cr)
     _add_kind(cr)
     _carry_old_stockpile(cr)
