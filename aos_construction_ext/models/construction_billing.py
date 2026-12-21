@@ -724,8 +724,15 @@ class ConstructionRABillingFromBoq(models.Model):
                     count=skipped, certificate=source.display_name),
             }}
 
-    def _certified_before(self, boq_lines):
+    def _certified_before(self, boq_lines, kind='work'):
         """What the earlier certificates of this series measured, per item.
+
+        Per sheet, not per item alone. An item carries two running
+        quantities that have nothing to do with each other: how much of
+        it has been built, and how much material for it has been
+        delivered. Counting one against the other would open a stockpile
+        line at the quantity the work has reached, and claim as
+        delivered everything that was ever built.
 
         Read in one go rather than item by item: a bill runs to hundreds of
         items and this is answered while someone waits on the form.
@@ -733,6 +740,7 @@ class ConstructionRABillingFromBoq(models.Model):
         self.ensure_one()
         domain = [
             ('boq_line_id', 'in', boq_lines.ids),
+            ('kind', '=', kind),
             ('billing_id.state', 'in', CONFIRMED_STATES),
             ('billing_id.billing_type', '=', self.billing_type),
         ]
@@ -817,19 +825,15 @@ class ConstructionRABillingFromBoq(models.Model):
             # certificate that has not been saved yet, commands are
             # applied to an empty value and the lines already on the form
             # would go.
-            certified_before = self._certified_before(items)
+            certified_before = self._certified_before(items, kind)
             lines = self[sheet]
             for item in items:
                 values = self._boq_line_values(item, certified_before)
                 values['kind'] = kind
-                if kind == 'stockpile':
-                    # A delivery is not a measurement: the quantity
-                    # carried forward from earlier certificates belongs
-                    # to the work sheet, and starting a stockpile line at
-                    # anything but zero would claim material nobody has
-                    # said arrived.
-                    values['qty_previous'] = 0.0
-                    values['qty_current'] = 0.0
+                # Nothing of this period is entered yet on either sheet;
+                # the previous quantity is whatever that sheet reached
+                # before, which `_certified_before` has just answered.
+                values['qty_current'] = 0.0
                 lines |= self.env['construction.ra.billing.line'].new(values)
             self[sheet] = lines
 
@@ -1136,6 +1140,49 @@ class ConstructionRABillingLine(models.Model):
         if self.boq_line_id:
             self.boq_id = self.boq_line_id.boq_id
 
+    #: What the item reached on *this* sheet before this certificate.
+    #:
+    #: The base answers the same question without asking which sheet,
+    #: so an item picked by hand on the stockpile opened at the quantity
+    #: the work had reached: 360 cubic metres built became 360 delivered,
+    #: on a line where nobody had said anything had arrived. The two
+    #: running quantities are unrelated and each is counted against its
+    #: own kind.
+    #:
+    #: The whole method is restated rather than called and corrected:
+    #: the base sets the previous quantity as its last act, so calling
+    #: it first and overwriting after would run the wrong search every
+    #: time an item is picked.
+    @api.onchange('boq_line_id')
+    def _onchange_boq_line_id(self):
+        if not self.boq_line_id:
+            return
+        item = self.boq_line_id
+        certificate = self.billing_id
+        self.product_id = item.product_id
+        self.boq_line_description = item.description
+        self.work_type = item.work_type
+        self.uom_id = item.uom_id
+        self.boq_qty = item.qty
+        self.unit_rate = (
+            item.unit_rate if certificate.billing_type == 'customer'
+            else (item.cost_rate or item.unit_rate))
+        self.wbs_id = item.wbs_id
+
+        domain = [
+            ('boq_line_id', '=', item._origin.id),
+            ('kind', '=', self.kind),
+            ('billing_id', '!=', certificate._origin.id or 0),
+            ('billing_id.state', 'in', CONFIRMED_STATES),
+            ('billing_id.billing_type', '=', certificate.billing_type),
+        ]
+        if certificate.billing_type == 'subcontractor' \
+                and certificate.subcontract_id:
+            domain.append(('billing_id.subcontract_id', '=',
+                           certificate.subcontract_id._origin.id))
+        earlier = self.env['construction.ra.billing.line'].search(domain)
+        self.qty_previous = sum(earlier.mapped('qty_current'))
+
     # The four figures the base works out on a line, restated for their
     # help alone: each one carries its own formula, the same way the
     # certificate's figures do above. Odoo merges a redeclared field into
@@ -1350,12 +1397,28 @@ class ConstructionRABillingLine(models.Model):
         """
         held_back = {}
         for billing in self.billing_id:
-            items = self.filtered(
-                lambda line: line.billing_id == billing).boq_line_id._origin
-            if not items:
-                continue
+            on_certificate = self.filtered(
+                lambda line: line.billing_id == billing)
+            for sheet_kind in set(on_certificate.mapped('kind')):
+                self._held_back_for(
+                    held_back, billing,
+                    on_certificate.filtered(
+                        lambda line: line.kind == sheet_kind),
+                    sheet_kind)
+        return held_back
+
+    def _held_back_for(self, held_back, billing, lines, kind):
+        """One certificate, one sheet: what its items were withheld by.
+
+        Split by sheet because the two are unrelated. What the work held
+        back on an item says nothing about what the stockpile did, and
+        one read across both would answer each with the other's.
+        """
+        items = lines.boq_line_id._origin
+        if items:
             domain = [
                 ('boq_line_id', 'in', items.ids),
+                ('kind', '=', kind),
                 ('billing_id.state', 'in', CONFIRMED_STATES),
                 ('billing_id.billing_type', '=', billing.billing_type),
             ]
@@ -1370,12 +1433,12 @@ class ConstructionRABillingLine(models.Model):
             groups = self.env['construction.ra.billing.line']._read_group(
                 domain, ['boq_line_id'],
                 ['disbursement_percent:sum', '__count'])
-            for item, released, lines in groups:
-                held_back[(billing, item.id)] = 100.0 * lines - released
-        return held_back
+            for item, released, counted in groups:
+                held_back[(billing, kind, item.id)] = (
+                    100.0 * counted - released)
 
-    @api.depends('boq_line_id', 'billing_id.state', 'billing_id.billing_type',
-                 'billing_id.subcontract_id')
+    @api.depends('boq_line_id', 'kind', 'billing_id.state',
+                 'billing_id.billing_type', 'billing_id.subcontract_id')
     def _compute_disbursement_percent_remaining(self):
         held_back = self._disbursement_held_back_before()
         for line in self:
@@ -1384,7 +1447,7 @@ class ConstructionRABillingLine(models.Model):
             # more than all of an item reads negative, and that is the figure
             # someone needs to see.
             line.disbursement_percent_remaining = held_back.get(
-                (line.billing_id, item.id), 0.0)
+                (line.billing_id, line.kind, item.id), 0.0)
 
     @api.onchange('boq_line_id')
     def _onchange_boq_line_item_no(self):
