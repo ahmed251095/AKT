@@ -20,6 +20,19 @@ class ConstructionRABilling(models.Model):
     # certificate reads "0". Contracts are argued certificate by certificate,
     # so each series -- one per subcontract, one per project for the client --
     # gets its own consecutive numbering.
+    #: Typed, with the next number in the series offered.
+    #:
+    #: The base made it read-only and the module filled it on create,
+    #: which is right until it isn't: a certificate entered out of
+    #: order, a number agreed with the client that skips one, a series
+    #: that started before the system did. The surveyor knows the number
+    #: the contract calls this certificate; the count below is a
+    #: suggestion for the ordinary case, not a rule.
+    #:
+    #: Still filled automatically when it is left empty, so nobody has
+    #: to type a number that was never in question.
+    ra_number = fields.Integer(readonly=False)
+
     def _certificate_series_domain(self):
         self.ensure_one()
         domain = [

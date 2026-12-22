@@ -8,7 +8,11 @@
       <xpath expr="//div[hasclass('oe_title')]/field[@name='ref']" position="after">
         <div class="text-muted">
           <label for="ra_number" class="oe_inline"/>
-          <field name="ra_number" readonly="1" class="oe_inline"/>
+          <!-- Typed. Left empty it fills with the next number in the
+               series, and it freezes with the rest of the figures once
+               the certificate is approved. -->
+          <field name="ra_number" class="oe_inline"
+                 readonly="state in ('approved', 'invoiced', 'paid')"/>
         </div>
       </xpath>
       <!-- The bills this certificate is measured against. Picking one
