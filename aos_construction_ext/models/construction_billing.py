@@ -828,40 +828,36 @@ class ConstructionRABillingFromBoq(models.Model):
             self.boq_ids |= measured
             bills |= measured
 
-        on_stockpile = self.stockpile_ids.boq_line_id._origin
+        # A bill taken off the certificate takes its deliveries with it:
+        # the item is no longer pickable, so a line still pointing at it
+        # would be unreachable from the column that made it.
         dropped_stock = self.stockpile_ids.filtered(
             lambda line: line.boq_line_id._origin.boq_id in dropped)
         if dropped_stock:
             self.stockpile_ids -= dropped_stock
 
-        every_item = bills.line_ids.filtered(lambda item: not item.is_section)
-
-        # Both sheets are laid out from the same bills. The work sheet is
-        # what the period measured; the stockpile is what was delivered
-        # against the same items and not built in yet, so it carries the
-        # same list and is measured into separately.
-        for sheet, kind, already in (
-            ('line_ids', 'work', on_certificate),
-            ('stockpile_ids', 'stockpile', on_stockpile),
-        ):
-            items = every_item - already
-            if not items:
-                continue
+        # Only the work sheet is laid out from the bills. Every item of
+        # every bill is measured sooner or later, so listing them all is
+        # the sheet the surveyor works down; a delivery is the opposite,
+        # a few items at a time and most periods none at all. Laying the
+        # whole bill out there would bury the two lines that matter under
+        # hundreds of empty ones, so the stockpile starts empty and the
+        # items are picked -- from these bills only, which is what the
+        # domain on the column enforces.
+        items = bills.line_ids.filtered(
+            lambda item: not item.is_section) - on_certificate
+        if items:
             # Assigning a recordset rather than a list of commands: on a
             # certificate that has not been saved yet, commands are
             # applied to an empty value and the lines already on the form
             # would go.
-            certified_before = self._certified_before(items, kind)
-            lines = self[sheet]
+            certified_before = self._certified_before(items, 'work')
+            lines = self.line_ids
             for item in items:
                 values = self._boq_line_values(item, certified_before)
-                values['kind'] = kind
-                # Nothing of this period is entered yet on either sheet;
-                # the previous quantity is whatever that sheet reached
-                # before, which `_certified_before` has just answered.
-                values['qty_current'] = 0.0
+                values['kind'] = 'work'
                 lines |= self.env['construction.ra.billing.line'].new(values)
-            self[sheet] = lines
+            self.line_ids = lines
 
         # Whatever the pick changed, a bill added or a bill taken off,
         # both sheets are laid out again around what is left on them.
