@@ -11,7 +11,7 @@
 #               tail -f /var/log/akt-auto-deploy.log
 #   turn off:   systemctl disable --now akt-auto-deploy.timer
 #   turn on:    systemctl enable --now akt-auto-deploy.timer
-#   deploy now: systemctl start akt-auto-deploy
+#   deploy now: FORCE=1 /usr/local/bin/akt-auto-deploy
 #
 set -euo pipefail
 
@@ -72,7 +72,7 @@ cat <<MSG
 Anything pushed to main now reaches this server within $INTERVAL.
 
   watch:       tail -f /var/log/akt-auto-deploy.log
-  deploy now:  systemctl start akt-auto-deploy
+  deploy now:  FORCE=1 /usr/local/bin/akt-auto-deploy
   turn off:    systemctl disable --now akt-auto-deploy.timer
 
 If an upgrade fails, the database rolls itself back and this puts the

@@ -43,8 +43,13 @@ if [ -z "$REMOTE" ]; then
     exit 0
 fi
 
+# FORCE=1 deploys whatever main points at, even when that is what the
+# state file already says. Needed when the two have drifted apart: the
+# installer records the current commit so turning the watcher on does
+# not redeploy what is already running, and if the server was behind at
+# that moment it stays behind, with nothing to notice it.
 DEPLOYED="$(cat "$STATE" 2>/dev/null || true)"
-if [ "$REMOTE" = "$DEPLOYED" ]; then
+if [ "$REMOTE" = "$DEPLOYED" ] && [ "${FORCE:-0}" != "1" ]; then
     exit 0
 fi
 
