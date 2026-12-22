@@ -4548,8 +4548,8 @@ msgstr "⁦الإجمالي⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__retention_amount
-msgid "Total Amount × Retention %"
-msgstr "⁦الإجمالي × نسبة المحتجز %⁩"
+msgid "(Total Amount - Stockpile Total) × Retention %"
+msgstr "⁦(الإجمالي - إجمالي التشوينات) × نسبة المحتجز %⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__net_payable

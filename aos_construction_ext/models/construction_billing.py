@@ -163,9 +163,15 @@ class ConstructionRABilling(models.Model):
             # of what the certificate is worth.
             certificate.total_amount += certificate.stockpile_total
             certificate.net_amount = certificate.total_amount
+            # Withheld against the work, not against the material. A
+            # retention is held until the works are handed over and
+            # released when they stand up; material sitting on site has
+            # not been built into anything, so there is nothing about it
+            # to guarantee. It is paid at the share agreed on its own
+            # line and that is the whole of what is withheld from it.
             certificate.retention_amount = (
-                certificate.net_amount * certificate.retention_percent
-                / 100.0)
+                (certificate.net_amount - certificate.stockpile_total)
+                * certificate.retention_percent / 100.0)
             certificate.net_payable = (
                 certificate.disbursement_total
                 - certificate.retention_amount
@@ -307,7 +313,8 @@ class ConstructionRABilling(models.Model):
     previous_billed = fields.Monetary(
         help='Net Amount (the last approved certificate before this date)')
     net_amount = fields.Monetary(help='Total Amount')
-    retention_amount = fields.Monetary(help='Total Amount × Retention %')
+    retention_amount = fields.Monetary(
+        help='(Total Amount - Stockpile Total) × Retention %')
     net_payable = fields.Monetary(
         help='Total Disbursement - Retention Amount - Advance Recovery '
              '- Other Deductions')
