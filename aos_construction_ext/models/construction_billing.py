@@ -305,12 +305,44 @@ class ConstructionRABilling(models.Model):
     total_amount = fields.Monetary(
         help='Σ Amount + Stockpile Total')
     previous_billed = fields.Monetary(
-        help='Σ Net Amount (earlier approved certificates)')
+        help='Net Amount (the last approved certificate before this date)')
     net_amount = fields.Monetary(help='Total Amount')
     retention_amount = fields.Monetary(help='Total Amount × Retention %')
     net_payable = fields.Monetary(
         help='Total Disbursement - Retention Amount - Advance Recovery '
              '- Other Deductions')
+
+    # ------------------------------------------------------------------
+    # The certificate before this one
+    # ------------------------------------------------------------------
+    #: What the certificate immediately before this one came to.
+    #:
+    #: The base summed every approved certificate of the series whatever
+    #: its date, which is neither what the field is called nor what the
+    #: sheet asks for: a running total was already read twice over, as
+    #: the previous cumulative total and as the cumulative disbursement,
+    #: and a third copy of it under the heading "previous certificate"
+    #: only invited the three to be mistaken for one another.
+    #:
+    #: It is the one certificate that came before, by date: the latest
+    #: approved certificate of the series dated earlier than this one.
+    #: The first certificate of a series has none, and reads zero.
+    @api.depends('project_id', 'billing_type', 'subcontract_id',
+                 'billing_date', 'state')
+    def _compute_previous(self):
+        for certificate in self:
+            if not (certificate.project_id and certificate.billing_date):
+                certificate.previous_billed = 0.0
+                continue
+            # Ordered by date and then by id, so two certificates sharing
+            # a date resolve to the one entered later rather than to
+            # whichever the database hands over first.
+            earlier = self.search(
+                certificate._certificate_series_domain() + [
+                    ('state', 'in', CONFIRMED_STATES),
+                    ('billing_date', '<', certificate.billing_date),
+                ], order='billing_date desc, id desc', limit=1)
+            certificate.previous_billed = earlier.net_amount
 
     # ------------------------------------------------------------------
     # Cumulative total

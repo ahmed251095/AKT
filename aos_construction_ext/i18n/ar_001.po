@@ -4538,8 +4538,8 @@ msgstr "⁦Σ المبلغ + إجمالي التشوينات⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_billed
-msgid "Σ Net Amount (earlier approved certificates)"
-msgstr "⁦Σ صافي المبلغ (المستخلصات المعتمدة السابقة)⁩"
+msgid "Net Amount (the last approved certificate before this date)"
+msgstr "⁦صافي المبلغ (آخر مستخلص معتمد قبل التاريخ ده)⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__net_amount
