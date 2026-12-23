@@ -1214,6 +1214,31 @@ class ConstructionRABillingLine(models.Model):
         if self.boq_line_id:
             self.boq_id = self.boq_line_id.boq_id
 
+    #: Filled on the way into the database, whatever route the line came
+    #: by.
+    #:
+    #: The onchange above covers a line typed into the form, and
+    #: `_boq_line_values` covers one laid out from a bill. Neither
+    #: covers a line created straight through the ORM: an import, an RPC
+    #: call, a duplicated certificate, a migration. Those arrived with
+    #: the bill item filled and the bill empty, and the line then
+    #: belonged to no bill at all -- which, on a certificate measured
+    #: against two of them, put it in no group and made every bill's
+    #: total read the same wrong figure: the footing of everything that
+    #: belonged nowhere.
+    #:
+    #: Backfilling it once per upgrade was treating the symptom; a line
+    #: that knows its item knows its bill, so it is settled here, once,
+    #: for every way a line can be made.
+    def _fill_bill_from_item(self, vals):
+        if vals.get('boq_id') or not vals.get('boq_line_id'):
+            return vals
+        item = self.env['construction.boq.line'].browse(vals['boq_line_id'])
+        if item.exists() and item.boq_id:
+            vals = dict(vals, boq_id=item.boq_id.id)
+        return vals
+
+
     #: What the item reached on *this* sheet before this certificate.
     #:
     #: The base answers the same question without asking which sheet,
@@ -1600,6 +1625,10 @@ class ConstructionRABillingLine(models.Model):
                 lambda line: line.billing_id.state in CONFIRMED_STATES)
             if frozen:
                 refuse(frozen.billing_id, self._approved_certificate_message())
+        # Only when the item moves and the bill is not being set with
+        # it: a bill cleared on purpose stays cleared.
+        if vals.get('boq_line_id') and 'boq_id' not in vals:
+            vals = self._fill_bill_from_item(vals)
         return super().write(vals)
 
     @api.model_create_multi
@@ -1610,7 +1639,8 @@ class ConstructionRABillingLine(models.Model):
             lambda billing: billing.state in CONFIRMED_STATES)
         if frozen:
             refuse(frozen, self._approved_certificate_message())
-        return super().create(vals_list)
+        return super().create([
+            self._fill_bill_from_item(vals) for vals in vals_list])
 
     def unlink(self):
         frozen = self.billing_id.filtered(
