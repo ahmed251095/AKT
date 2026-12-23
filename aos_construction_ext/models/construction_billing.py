@@ -447,14 +447,27 @@ class ConstructionRABilling(models.Model):
     cumulative_disbursement_total = fields.Monetary(
         string='Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_total', store=True,
-        help='Gross Cumulative Disbursement × (100 - Retention %)')
+        help='Gross Cumulative Disbursement - (Gross Cumulative '
+             'Disbursement - Stockpile Total) × Retention %')
 
-    @api.depends('cumulative_disbursement_gross', 'retention_percent')
+    @api.depends('cumulative_disbursement_gross', 'stockpile_total',
+                 'retention_percent')
     def _compute_cumulative_disbursement_total(self):
+        # The retention is withheld against the work and not against the
+        # material, here as everywhere else. Taking the percentage off
+        # the whole cumulative figure would withhold against a stockpile
+        # that `retention_amount` has already been told to leave alone,
+        # and the two would disagree by exactly the share of the
+        # material: on a first certificate, where the running figure and
+        # the net payable are the same money counted twice, they would
+        # read differently and neither would be wrong on its own terms.
         for certificate in self:
+            withheld = (
+                (certificate.cumulative_disbursement_gross
+                 - certificate.stockpile_total)
+                * (certificate.retention_percent or 0.0) / 100.0)
             certificate.cumulative_disbursement_total = (
-                certificate.cumulative_disbursement_gross
-                * (1.0 - (certificate.retention_percent or 0.0) / 100.0))
+                certificate.cumulative_disbursement_gross - withheld)
 
     # ------------------------------------------------------------------
     # What the certificate should come to

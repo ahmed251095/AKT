@@ -4569,8 +4569,10 @@ msgstr "⁦Σ الصرف التراكمي + إجمالي التشوينات⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
-msgid "Gross Cumulative Disbursement × (100 - Retention %)"
-msgstr "⁦إجمالي التراكمي في المستخلص الحالي × (100 - نسبة المحتجز %)⁩"
+msgid ""
+"Gross Cumulative Disbursement - (Gross Cumulative Disbursement - Stockpile "
+"Total) × Retention %"
+msgstr "⁦إجمالي التراكمي في المستخلص الحالي - (إجمالي التراكمي في المستخلص الحالي - إجمالي التشوينات) × نسبة المحتجز %⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_mismatch
