@@ -1300,35 +1300,47 @@ class ConstructionRABillingLine(models.Model):
         ('cumulative_display', 'disbursement_cumulative'),
     ]
 
-    @api.depends('display_type', 'boq_id', 'amount', 'disbursement_due',
-                 'disbursement_cumulative',
+    @api.depends('display_type', 'kind', 'boq_id', 'amount',
+                 'disbursement_due', 'disbursement_cumulative',
                  'billing_id.line_ids.amount',
                  'billing_id.line_ids.disbursement_due',
                  'billing_id.line_ids.disbursement_cumulative',
                  'billing_id.line_ids.boq_id',
-                 'billing_id.line_ids.display_type')
+                 'billing_id.line_ids.display_type',
+                 'billing_id.stockpile_ids.amount',
+                 'billing_id.stockpile_ids.disbursement_due',
+                 'billing_id.stockpile_ids.disbursement_cumulative',
+                 'billing_id.stockpile_ids.boq_id',
+                 'billing_id.stockpile_ids.display_type')
     def _compute_line_display(self):
+        # Footed per bill AND per sheet. `line_ids` is narrowed to the
+        # work, so reading it alone footed a stockpile's total line from
+        # the work items of the same bill: the number under a bill on
+        # the stockpile tab was the work's, and the deliveries it was
+        # supposed to add up were nowhere in it.
+        #
         # The siblings are read once per certificate, not once per total
-        # line: a certificate carries one total line per bill and hundreds
-        # of items, and this is answered while someone waits on the form.
+        # line: a certificate carries one total line per bill per sheet
+        # and hundreds of items, and this is answered while someone
+        # waits on the form.
         footings = {}
         for certificate in self.billing_id:
-            per_bill = {}
-            for line in certificate.line_ids:
+            per_group = {}
+            for line in certificate.line_ids | certificate.stockpile_ids:
                 if line.display_type:
                     continue
-                bill = line.boq_id
-                totals = per_bill.setdefault(bill, dict.fromkeys(
+                group = (line.kind, line.boq_id)
+                totals = per_group.setdefault(group, dict.fromkeys(
                     (stored for _shown, stored in self.SUMMED), 0.0))
                 for _shown, stored in self.SUMMED:
                     totals[stored] += line[stored]
-            footings[certificate] = per_bill
+            footings[certificate] = per_group
 
         empty = dict.fromkeys((stored for _shown, stored in self.SUMMED), 0.0)
         for line in self:
             if line.display_type == 'line_subtotal':
-                totals = footings.get(
-                    line.billing_id, {}).get(line.boq_id, empty)
+                totals = footings.get(line.billing_id, {}).get(
+                    (line.kind, line.boq_id), empty)
                 for shown, stored in self.SUMMED:
                     line[shown] = totals[stored]
             elif line.display_type:
