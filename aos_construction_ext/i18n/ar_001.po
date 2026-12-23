@@ -4559,15 +4559,15 @@ msgstr "⁦إجمالي الصرف - قيمة المحتجز - خصم الدفع
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_cumulative_total
-msgid "Σ Total Disbursement (earlier certificates in this series)"
-msgstr "⁦Σ إجمالي الصرف (المستخلصات المعتمدة السابقة في نفس السلسلة)⁩"
+msgid ""
+"Σ (Total Disbursement - Stockpile Total) (earlier certificates in this "
+"series)"
+msgstr "⁦Σ (إجمالي الصرف - إجمالي التشوينات) للمستخلصات السابقة في نفس السلسلة⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
-msgid ""
-"Σ Cumulative Disbursement + Σ Stockpile Total (this certificate and the "
-"earlier ones)"
-msgstr "⁦Σ الصرف التراكمي + Σ إجمالي التشوينات (المستخلص ده واللي قبله)⁩"
+msgid "Σ Cumulative Disbursement + Stockpile Total"
+msgstr "⁦Σ الصرف التراكمي + إجمالي التشوينات⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
