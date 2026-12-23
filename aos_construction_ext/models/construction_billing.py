@@ -1325,47 +1325,58 @@ class ConstructionRABillingLine(models.Model):
         ('cumulative_display', 'disbursement_cumulative'),
     ]
 
-    @api.depends('display_type', 'kind', 'boq_id', 'amount',
+    @api.depends('display_type', 'kind', 'sequence', 'amount',
                  'disbursement_due', 'disbursement_cumulative',
                  'billing_id.line_ids.amount',
                  'billing_id.line_ids.disbursement_due',
                  'billing_id.line_ids.disbursement_cumulative',
-                 'billing_id.line_ids.boq_id',
+                 'billing_id.line_ids.sequence',
                  'billing_id.line_ids.display_type',
                  'billing_id.stockpile_ids.amount',
                  'billing_id.stockpile_ids.disbursement_due',
                  'billing_id.stockpile_ids.disbursement_cumulative',
-                 'billing_id.stockpile_ids.boq_id',
+                 'billing_id.stockpile_ids.sequence',
                  'billing_id.stockpile_ids.display_type')
     def _compute_line_display(self):
-        # Footed per bill AND per sheet. `line_ids` is narrowed to the
-        # work, so reading it alone footed a stockpile's total line from
-        # the work items of the same bill: the number under a bill on
-        # the stockpile tab was the work's, and the deliveries it was
-        # supposed to add up were nowhere in it.
-        #
-        # The siblings are read once per certificate, not once per total
-        # line: a certificate carries one total line per bill per sheet
-        # and hundreds of items, and this is answered while someone
-        # waits on the form.
+        """A total foots the run of items above it.
+
+        Read off the sheet in the order it is printed rather than by
+        grouping on the bill, and that is deliberate. The grouped
+        version answered a different question -- what does this bill
+        come to -- and the two drift apart the moment a row's bill is
+        missing or wrong: a total then footed a group that was not the
+        one above it, or an empty one, and read somebody else's figure
+        or zero while the items it sat under were plainly there.
+
+        This cannot drift, because it is the same reading the eye makes:
+        start at a heading, add the items, stop at the total. A heading
+        begins a run and a total ends one.
+        """
+        stored_names = [stored for _shown, stored in self.SUMMED]
+        blank = dict.fromkeys(stored_names, 0.0)
+
+        # Walked once per certificate and sheet rather than once per
+        # total line: a certificate runs to hundreds of items, and this
+        # is answered while someone waits on the form.
         footings = {}
         for certificate in self.billing_id:
-            per_group = {}
-            for line in certificate.line_ids | certificate.stockpile_ids:
-                if line.display_type:
-                    continue
-                group = (line.kind, line.boq_id)
-                totals = per_group.setdefault(group, dict.fromkeys(
-                    (stored for _shown, stored in self.SUMMED), 0.0))
-                for _shown, stored in self.SUMMED:
-                    totals[stored] += line[stored]
-            footings[certificate] = per_group
+            for sheet in ('line_ids', 'stockpile_ids'):
+                running = dict(blank)
+                for line in certificate[sheet].sorted(
+                        lambda row: (row.sequence, row.id)):
+                    if not line.display_type:
+                        for stored in stored_names:
+                            running[stored] += line[stored]
+                    elif line.display_type == 'line_subtotal':
+                        footings[line.id] = running
+                        running = dict(blank)
+                    else:
+                        # A heading starts the next bill's run.
+                        running = dict(blank)
 
-        empty = dict.fromkeys((stored for _shown, stored in self.SUMMED), 0.0)
         for line in self:
             if line.display_type == 'line_subtotal':
-                totals = footings.get(line.billing_id, {}).get(
-                    (line.kind, line.boq_id), empty)
+                totals = footings.get(line.id, blank)
                 for shown, stored in self.SUMMED:
                     line[shown] = totals[stored]
             elif line.display_type:
