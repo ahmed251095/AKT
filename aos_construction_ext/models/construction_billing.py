@@ -425,14 +425,44 @@ class ConstructionRABilling(models.Model):
     cumulative_disbursement_gross = fields.Monetary(
         string='Gross Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_gross', store=True,
-        help='Σ Cumulative Disbursement + Stockpile Total')
+        help='Σ Cumulative Disbursement + Σ Stockpile Total (this certificate and the earlier ones)')
 
-    @api.depends('line_ids.disbursement_cumulative', 'stockpile_total')
+    @api.depends('line_ids.disbursement_cumulative', 'stockpile_total',
+                 'project_id', 'billing_type', 'subcontract_id',
+                 'billing_date')
     def _compute_cumulative_disbursement_gross(self):
         for certificate in self:
-            certificate.cumulative_disbursement_gross = sum(
-                certificate.line_ids.mapped('disbursement_cumulative')
-            ) + certificate.stockpile_total
+            certificate.cumulative_disbursement_gross = (
+                sum(certificate.line_ids.mapped('disbursement_cumulative'))
+                + certificate._stockpile_to_date())
+
+    def _stockpile_to_date(self):
+        """Every delivery on this contract up to and including this one.
+
+        The work carries its own history: a line's cumulative quantity
+        already holds everything measured on the item since the series
+        began, so summing the lines gives the contract to date. A
+        delivery has no such column. Each certificate's stockpile is
+        only its own, and reading it alone made this a cumulative figure
+        for the work and a period figure for the material.
+
+        What that cost: the figure is read against
+        `previous_cumulative_total`, which carries the earlier
+        certificates in full, deliveries included. Subtracting a total
+        that holds last period's stockpile from one that does not took
+        that stockpile straight off the disbursement -- a contractor
+        paid for steel in one certificate had it deducted again in the
+        next.
+        """
+        self.ensure_one()
+        if not (self.project_id and self.billing_date):
+            return self.stockpile_total
+        earlier = self.search(
+            self._certificate_series_domain() + [
+                ('state', 'in', CONFIRMED_STATES),
+                ('billing_date', '<', self.billing_date),
+            ])
+        return self.stockpile_total + sum(earlier.mapped('stockpile_total'))
 
     #: The same figure net of retention, and the last line of the summary.
     #: The contract holds a share of every certificate back until the works
