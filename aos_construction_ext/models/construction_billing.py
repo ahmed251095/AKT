@@ -178,25 +178,19 @@ class ConstructionRABilling(models.Model):
             # rather than built up from the period, so the retention is
             # already inside both and is not struck again here.
             #
-            # Worked on the work alone, with this certificate's
-            # material added at the end. Nothing here reads another
-            # certificate's deliveries: the running figures carry the
-            # material of whichever certificate they sit on, so any
-            # subtraction between two of them drags last period's
-            # material into this one's figure and has to be corrected
-            # back out. Taking the work on its own needs no correction
-            # at all.
-            #
-            # A line's cumulative disbursement already holds everything
-            # measured on the item since the series began, so the
-            # difference between the two certificates' is exactly the
-            # work of this period.
+            # The plain step between what the contract had released
+            # by the certificate before this one and what it has
+            # released by this one. The earlier certificate's material
+            # drops out of the subtraction, and that is the point, not
+            # a fault to correct: material paid for as a stockpile is
+            # built in afterwards, and comes back as measured work in
+            # the cumulative quantities of the certificates that
+            # follow. Adding it back would pay for the same steel
+            # twice -- once as a delivery, once as the wall it became.
             previous = certificate._previous_certificate()
-            work = (certificate._work_cumulative()
-                    - previous._work_cumulative())
             certificate.net_payable = (
-                work * (1.0 - (certificate.retention_percent or 0.0) / 100.0)
-                + certificate.stockpile_total
+                certificate.cumulative_disbursement_total
+                - previous.cumulative_disbursement_total
                 - certificate.advance_recovery
                 - certificate.other_deductions)
 
@@ -363,9 +357,8 @@ class ConstructionRABilling(models.Model):
     retention_amount = fields.Monetary(
         help='(Total Amount - Stockpile Total) × Retention %')
     net_payable = fields.Monetary(
-        help='(Σ Cumulative Disbursement - Σ Cumulative Disbursement (previous '
-             'certificate)) × (100 - Retention %) + Stockpile Total '
-             '- Advance Recovery - Other Deductions')
+        help='Cumulative Disbursement - Cumulative Disbursement (previous '
+             'certificate) - Advance Recovery - Other Deductions')
 
     # ------------------------------------------------------------------
     # The certificate before this one
@@ -556,7 +549,7 @@ class ConstructionRABilling(models.Model):
     disbursement_total = fields.Monetary(
         string='Total Disbursement', compute='_compute_disbursement_total',
         store=True, currency_field='currency_id',
-        help='Gross Cumulative Disbursement - Previous Cumulative Total + Σ Stockpile Total (earlier certificates)')
+        help='Gross Cumulative Disbursement - Previous Cumulative Total')
 
     @api.depends('cumulative_disbursement_gross',
                  'previous_cumulative_total', 'stockpile_total',
@@ -564,18 +557,14 @@ class ConstructionRABilling(models.Model):
                  'billing_date')
     def _compute_disbursement_total(self):
         for certificate in self:
-            # The earlier deliveries are added back because the two
-            # figures either side of the subtraction do not count them
-            # the same way: the cumulative figure holds this
-            # certificate's material only, the previous total holds
-            # every earlier certificate in full. Left alone, the
-            # subtraction would deduct material the contractor was
-            # already paid for, and the invoice would come out short by
-            # exactly what was delivered in the periods before.
+            # The earlier certificates' material is not added back.
+            # It left the stockpile and became work, and the work is
+            # already in the cumulative quantities above: paying it
+            # again here would pay for the same material twice, once
+            # as a delivery and once as what it was built into.
             certificate.disbursement_total = (
                 certificate.cumulative_disbursement_gross
-                - certificate.previous_cumulative_total
-                + certificate._earlier_stockpiles())
+                - certificate.previous_cumulative_total)
 
     #: The three cumulative figures have to agree: what the contract has
     #: come to including this certificate, less what it had come to before
@@ -593,12 +582,21 @@ class ConstructionRABilling(models.Model):
     cumulative_mismatch = fields.Boolean(
         string='Cumulative Mismatch',
         compute='_compute_cumulative_mismatch',
-        help='Total Amount ≠ Total Disbursement')
+        help='Total Amount ≠ Total Disbursement + Stockpile Total (previous certificate)')
 
-    @api.depends('total_amount', 'disbursement_total', 'currency_id')
+    @api.depends('total_amount', 'disbursement_total', 'currency_id',
+                 'project_id', 'billing_type', 'subcontract_id',
+                 'billing_date')
     def _compute_cumulative_mismatch(self):
         for certificate in self:
-            expected = certificate.disbursement_total
+            # The disbursement is short of the total by the material
+            # the certificate before this one delivered, and that is
+            # correct: that material has been built in and comes back
+            # as measured work, so it is paid once as a delivery and
+            # deducted once here. Expected, so it is not flagged.
+            expected = (
+                certificate.disbursement_total
+                + certificate._previous_certificate().stockpile_total)
             # Compared at the currency's own rounding: these are three
             # sums of rounded money, and the last piastre of one of them
             # is not a mistake worth shouting about.

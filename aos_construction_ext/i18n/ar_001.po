@@ -4554,10 +4554,9 @@ msgstr "⁦(الإجمالي - إجمالي التشوينات) × نسبة ال
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__net_payable
 msgid ""
-"(Σ Cumulative Disbursement - Σ Cumulative Disbursement (previous "
-"certificate)) × (100 - Retention %) + Stockpile Total - Advance Recovery - "
-"Other Deductions"
-msgstr "⁦(Σ الصرف التراكمي - Σ الصرف التراكمي للمستخلص السابق) × (100 - نسبة المحتجز %) + إجمالي التشوينات - خصم الدفعة المقدمة - استقطاعات أخرى⁩"
+"Cumulative Disbursement - Cumulative Disbursement (previous certificate) "
+"- Advance Recovery - Other Deductions"
+msgstr "⁦إجمالي الصرف التراكمي - إجمالي الصرف التراكمي (المستخلص السابق) - خصم الدفعة المقدمة - استقطاعات أخرى⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_cumulative_total
@@ -4578,8 +4577,8 @@ msgstr "⁦إجمالي التراكمي في المستخلص الحالي - (�
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_mismatch
-msgid "Total Amount ≠ Total Disbursement"
-msgstr "⁦الإجمالي ≠ إجمالي الصرف⁩"
+msgid "Total Amount ≠ Total Disbursement + Stockpile Total (previous certificate)"
+msgstr "⁦الإجمالي ≠ إجمالي الصرف + إجمالي تشوينات المستخلص السابق⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__over_contract_warning
@@ -4703,10 +4702,8 @@ msgstr "إجمالي الصرف"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__disbursement_total
-msgid ""
-"Gross Cumulative Disbursement - Previous Cumulative Total + Σ Stockpile "
-"Total (earlier certificates)"
-msgstr "⁦إجمالي التراكمي في المستخلص الحالي - الإجمالي التراكمي السابق + Σ إجمالي التشوينات (المستخلصات السابقة)⁩"
+msgid "Gross Cumulative Disbursement - Previous Cumulative Total"
+msgstr "⁦إجمالي التراكمي في المستخلص الحالي - الإجمالي التراكمي السابق⁩"
 
 #. module: aos_construction_ext
 #. odoo-python
