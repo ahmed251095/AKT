@@ -178,20 +178,35 @@ class ConstructionRABilling(models.Model):
             # rather than built up from the period, so the retention is
             # already inside both and is not struck again here.
             #
-            # The previous certificate is taken net of its own
-            # deliveries. Each running figure carries the material of
-            # its own certificate and no other, so the one before this
-            # holds material this one does not: subtracting it whole
-            # would deduct material the contractor was already paid
-            # for. Its own stockpile, not every earlier one -- that is
-            # the only material inside the figure being subtracted.
+            # Worked on the work alone, with this certificate's
+            # material added at the end. Nothing here reads another
+            # certificate's deliveries: the running figures carry the
+            # material of whichever certificate they sit on, so any
+            # subtraction between two of them drags last period's
+            # material into this one's figure and has to be corrected
+            # back out. Taking the work on its own needs no correction
+            # at all.
+            #
+            # A line's cumulative disbursement already holds everything
+            # measured on the item since the series began, so the
+            # difference between the two certificates' is exactly the
+            # work of this period.
             previous = certificate._previous_certificate()
+            work = (certificate._work_cumulative()
+                    - previous._work_cumulative())
             certificate.net_payable = (
-                certificate.cumulative_disbursement_total
-                - (previous.cumulative_disbursement_total
-                   - previous.stockpile_total)
+                work * (1.0 - (certificate.retention_percent or 0.0) / 100.0)
+                + certificate.stockpile_total
                 - certificate.advance_recovery
                 - certificate.other_deductions)
+
+    def _work_cumulative(self):
+        """What the work on this contract has come to, deliveries aside.
+
+        Empty on a certificate that does not exist, which is what the
+        first of a series gets back when it asks for the one before it.
+        """
+        return sum(self.line_ids.mapped('disbursement_cumulative'))
 
     def _previous_certificate(self):
         """The certificate immediately before this one in the series.
@@ -348,9 +363,9 @@ class ConstructionRABilling(models.Model):
     retention_amount = fields.Monetary(
         help='(Total Amount - Stockpile Total) × Retention %')
     net_payable = fields.Monetary(
-        help='Cumulative Disbursement - (Cumulative Disbursement - Stockpile '
-             'Total) (previous certificate) - Advance Recovery - Other '
-             'Deductions')
+        help='(Σ Cumulative Disbursement - Σ Cumulative Disbursement (previous '
+             'certificate)) × (100 - Retention %) + Stockpile Total '
+             '- Advance Recovery - Other Deductions')
 
     # ------------------------------------------------------------------
     # The certificate before this one

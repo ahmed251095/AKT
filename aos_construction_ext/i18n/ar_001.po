@@ -4554,9 +4554,10 @@ msgstr "⁦(الإجمالي - إجمالي التشوينات) × نسبة ال
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__net_payable
 msgid ""
-"Cumulative Disbursement - (Cumulative Disbursement - Stockpile Total) "
-"(previous certificate) - Advance Recovery - Other Deductions"
-msgstr "⁦إجمالي الصرف التراكمي - (إجمالي الصرف التراكمي - إجمالي التشوينات) للمستخلص السابق - خصم الدفعة المقدمة - استقطاعات أخرى⁩"
+"(Σ Cumulative Disbursement - Σ Cumulative Disbursement (previous "
+"certificate)) × (100 - Retention %) + Stockpile Total - Advance Recovery - "
+"Other Deductions"
+msgstr "⁦(Σ الصرف التراكمي - Σ الصرف التراكمي للمستخلص السابق) × (100 - نسبة المحتجز %) + إجمالي التشوينات - خصم الدفعة المقدمة - استقطاعات أخرى⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__previous_cumulative_total
