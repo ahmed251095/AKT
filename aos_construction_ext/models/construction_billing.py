@@ -178,37 +178,37 @@ class ConstructionRABilling(models.Model):
             # rather than built up from the period, so the retention is
             # already inside both and is not struck again here.
             #
-            # The earlier deliveries are added back for the same reason
-            # they are added back in the disbursement: the running
-            # figure carries this certificate's material only, so the
-            # one before it carries material this one does not, and
-            # subtracting them deducts material the contractor was
-            # already paid for.
+            # The previous certificate is taken net of its own
+            # deliveries. Each running figure carries the material of
+            # its own certificate and no other, so the one before this
+            # holds material this one does not: subtracting it whole
+            # would deduct material the contractor was already paid
+            # for. Its own stockpile, not every earlier one -- that is
+            # the only material inside the figure being subtracted.
+            previous = certificate._previous_certificate()
             certificate.net_payable = (
                 certificate.cumulative_disbursement_total
-                - certificate._previous_cumulative_release()
-                + certificate._earlier_stockpiles()
+                - (previous.cumulative_disbursement_total
+                   - previous.stockpile_total)
                 - certificate.advance_recovery
                 - certificate.other_deductions)
 
-    def _previous_cumulative_release(self):
-        """What the contract had released by the certificate before.
+    def _previous_certificate(self):
+        """The certificate immediately before this one in the series.
 
-        The latest approved certificate of the series dated earlier than
-        this one, and its own cumulative release. The first certificate
-        of a series has none and reads zero, so its net payable is its
-        whole running figure, which is right: nothing had been released
+        The latest approved one dated earlier. The first certificate of
+        a series has none and this is empty, which reads as zero
+        everywhere it is used -- right, since nothing had been released
         before it.
         """
         self.ensure_one()
         if not (self.project_id and self.billing_date):
-            return 0.0
-        earlier = self.search(
+            return self.browse()
+        return self.search(
             self._certificate_series_domain() + [
                 ('state', 'in', CONFIRMED_STATES),
                 ('billing_date', '<', self.billing_date),
             ], order='billing_date desc, id desc', limit=1)
-        return earlier.cumulative_disbursement_total
 
     # ------------------------------------------------------------------
     # The invoice says what the certificate says
@@ -348,9 +348,9 @@ class ConstructionRABilling(models.Model):
     retention_amount = fields.Monetary(
         help='(Total Amount - Stockpile Total) × Retention %')
     net_payable = fields.Monetary(
-        help='Cumulative Disbursement - Cumulative Disbursement (previous '
-             'certificate) + Σ Stockpile Total (earlier certificates) '
-             '- Advance Recovery - Other Deductions')
+        help='Cumulative Disbursement - (Cumulative Disbursement - Stockpile '
+             'Total) (previous certificate) - Advance Recovery - Other '
+             'Deductions')
 
     # ------------------------------------------------------------------
     # The certificate before this one
