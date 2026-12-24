@@ -172,11 +172,35 @@ class ConstructionRABilling(models.Model):
             certificate.retention_amount = (
                 (certificate.net_amount - certificate.stockpile_total)
                 * certificate.retention_percent / 100.0)
+            # The step between what the contract had released by the
+            # certificate before this one and what it has released by
+            # this one. Read as a difference of two running figures
+            # rather than built up from the period, so the retention is
+            # already inside both and is not struck again here.
             certificate.net_payable = (
-                certificate.disbursement_total
-                - certificate.retention_amount
+                certificate.cumulative_disbursement_total
+                - certificate._previous_cumulative_release()
                 - certificate.advance_recovery
                 - certificate.other_deductions)
+
+    def _previous_cumulative_release(self):
+        """What the contract had released by the certificate before.
+
+        The latest approved certificate of the series dated earlier than
+        this one, and its own cumulative release. The first certificate
+        of a series has none and reads zero, so its net payable is its
+        whole running figure, which is right: nothing had been released
+        before it.
+        """
+        self.ensure_one()
+        if not (self.project_id and self.billing_date):
+            return 0.0
+        earlier = self.search(
+            self._certificate_series_domain() + [
+                ('state', 'in', CONFIRMED_STATES),
+                ('billing_date', '<', self.billing_date),
+            ], order='billing_date desc, id desc', limit=1)
+        return earlier.cumulative_disbursement_total
 
     # ------------------------------------------------------------------
     # The invoice says what the certificate says
@@ -316,8 +340,8 @@ class ConstructionRABilling(models.Model):
     retention_amount = fields.Monetary(
         help='(Total Amount - Stockpile Total) × Retention %')
     net_payable = fields.Monetary(
-        help='Total Disbursement - Retention Amount - Advance Recovery '
-             '- Other Deductions')
+        help='Cumulative Disbursement - Cumulative Disbursement (previous '
+             'certificate) - Advance Recovery - Other Deductions')
 
     # ------------------------------------------------------------------
     # The certificate before this one
@@ -468,11 +492,13 @@ class ConstructionRABilling(models.Model):
     cumulative_disbursement_total = fields.Monetary(
         string='Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_total', store=True,
-        help='Gross Cumulative Disbursement - (Gross Cumulative '
-             'Disbursement - Stockpile Total) × Retention %')
+        help='Gross Cumulative Disbursement + Σ Stockpile Total (earlier '
+             'certificates) - (Gross Cumulative Disbursement - Stockpile '
+             'Total) × Retention %')
 
     @api.depends('cumulative_disbursement_gross', 'stockpile_total',
-                 'retention_percent')
+                 'retention_percent', 'project_id', 'billing_type',
+                 'subcontract_id', 'billing_date')
     def _compute_cumulative_disbursement_total(self):
         # The retention is withheld against the work and not against the
         # material, here as everywhere else. Taking the percentage off
@@ -487,8 +513,16 @@ class ConstructionRABilling(models.Model):
                 (certificate.cumulative_disbursement_gross
                  - certificate.stockpile_total)
                 * (certificate.retention_percent or 0.0) / 100.0)
+            # Cumulative in deliveries too, which the gross figure
+            # beside it is not: that one shows this period's material
+            # on purpose. What has been released on the contract to
+            # date includes material released in the periods before,
+            # and leaving it out made this figure smaller than the one
+            # on the certificate before it by exactly that material.
             certificate.cumulative_disbursement_total = (
-                certificate.cumulative_disbursement_gross - withheld)
+                certificate.cumulative_disbursement_gross
+                + certificate._earlier_stockpiles()
+                - withheld)
 
     # ------------------------------------------------------------------
     # What the certificate should come to
