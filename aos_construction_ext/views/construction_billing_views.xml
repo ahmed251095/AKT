@@ -198,15 +198,15 @@
                        widget="percentage" invisible="display_type"/>
                 <field name="unit_rate" optional="show"
                        invisible="display_type"/>
-                <field name="amount_display" readonly="1" optional="show"
+                <field name="amount_display" readonly="1" optional="show" sum="Total"
                        invisible="display_type == 'line_section'"/>
                 <field name="disbursement_percent" optional="show"
                        invisible="display_type"/>
                 <field name="disbursement_percent_remaining" readonly="1"
                        optional="hide" invisible="display_type"/>
-                <field name="due_display" readonly="1" optional="show"
+                <field name="due_display" readonly="1" optional="show" sum="Total"
                        invisible="display_type == 'line_section'"/>
-                <field name="cumulative_display" readonly="1" optional="hide"
+                <field name="cumulative_display" readonly="1" optional="hide" sum="Total"
                        invisible="display_type == 'line_section'"/>
                 <field name="amount" column_invisible="True"/>
                 <field name="disbursement_due" column_invisible="True"/>
@@ -256,16 +256,14 @@
 
              The three money columns read their display twins, which are
              the line's own figures on an item and the bill's footing on
-             a bill total. They carry no footer of their own for exactly
-             that reason: a footer sums every row it can see, so it would
-             count each bill twice over, once in its items and again in
-             the total line beneath them. The per-bill figure is on that
-             total line and the whole sheet's is in the summary below.
-             The quantity columns keep their footers, because a heading
-             and a total measure nothing and add nothing to them. -->
-        <field name="due_display" readonly="1" optional="show"
+             a bill total. They are footed at the bottom of the sheet
+             like the quantities: the renderer leaves the headings and
+             the totals out of the aggregation, so the footer adds the
+             items once and does not count each bill again through the
+             total row underneath it. -->
+        <field name="due_display" readonly="1" optional="show" sum="Total"
                invisible="display_type == 'line_section'"/>
-        <field name="cumulative_display" readonly="1" optional="hide"
+        <field name="cumulative_display" readonly="1" optional="hide" sum="Total"
                invisible="display_type == 'line_section'"/>
         <field name="disbursement_due" column_invisible="True"/>
         <field name="disbursement_cumulative" column_invisible="True"/>
@@ -412,7 +410,7 @@
       </xpath>
       <xpath expr="//field[@name='line_ids']/list/field[@name='amount']"
              position="after">
-        <field name="amount_display" readonly="1" optional="show"
+        <field name="amount_display" readonly="1" optional="show" sum="Total"
                invisible="display_type == 'line_section'"/>
       </xpath>
       <xpath expr="//field[@name='notes']" position="attributes">

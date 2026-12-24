@@ -23,6 +23,7 @@
  * has no such field. Its description is `boq_line_description`.
  */
 
+import { toRaw } from "@odoo/owl";
 import { ListRenderer } from "@web/views/list/list_renderer";
 import { X2ManyField, x2ManyField } from "@web/views/fields/x2many/x2many_field";
 import { registry } from "@web/core/registry";
@@ -37,6 +38,39 @@ export class BillSheetRenderer extends ListRenderer {
             return columns;
         }
         return this.getBillRowColumns(columns);
+    }
+
+    /**
+     * The footer totals the items, and only the items.
+     *
+     * A footer sums every row the list can see. On a sheet that carries
+     * a total row per bill, that counts each bill twice: once in its
+     * items and again in the total underneath them. The money columns
+     * were left without a footer for that reason, which answered the
+     * wrong question -- the sheet still wants a figure at the bottom,
+     * it just must not double-count the rows that are themselves
+     * figures.
+     *
+     * So the headings and totals are taken out of view for the length
+     * of the calculation and Odoo's own aggregation runs over what is
+     * left. Swapped on the raw list rather than the reactive one: a
+     * write to the reactive object during a render schedules another
+     * render, and this runs during one.
+     */
+    computeAggregates() {
+        const list = this.props.list;
+        const everything = list.records;
+        const items = everything.filter((record) => !record.data.display_type);
+        if (items.length === everything.length) {
+            return super.computeAggregates();
+        }
+        const raw = toRaw(list);
+        raw.records = items;
+        try {
+            return super.computeAggregates();
+        } finally {
+            raw.records = everything;
+        }
     }
 
     /**
