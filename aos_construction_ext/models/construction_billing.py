@@ -386,7 +386,7 @@ class ConstructionRABilling(models.Model):
         string='Previous Cumulative Total',
         compute='_compute_previous_cumulative_total',
         store=True, currency_field='currency_id',
-        help='Σ (Total Disbursement - Stockpile Total) (earlier certificates in this series)')
+        help='Σ Total Disbursement (earlier certificates in this series)')
 
     @api.depends('project_id', 'billing_type', 'subcontract_id',
                  'billing_date')
@@ -402,17 +402,8 @@ class ConstructionRABilling(models.Model):
                     ('state', 'in', CONFIRMED_STATES),
                     ('billing_date', '<', certificate.billing_date),
                 ])
-            # Net of their deliveries. The work carries its own
-            # history -- a line's cumulative quantity already holds
-            # everything measured since the series began -- so the
-            # cumulative figure beside this one counts the work of every
-            # period and the material of this one only. Leaving the
-            # earlier certificates' material in here would subtract a
-            # delivery that was never added, and bill the contractor a
-            # second time for steel he was already paid for.
             certificate.previous_cumulative_total = sum(
-                earlier.mapped('disbursement_total')
-            ) - sum(earlier.mapped('stockpile_total'))
+                earlier.mapped('disbursement_total'))
 
     # ------------------------------------------------------------------
     # Cumulative disbursement
@@ -434,14 +425,43 @@ class ConstructionRABilling(models.Model):
     cumulative_disbursement_gross = fields.Monetary(
         string='Gross Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_gross', store=True,
-        help='Σ Cumulative Disbursement + Stockpile Total')
+        help='Σ Cumulative Disbursement + Σ Stockpile Total (this certificate and the earlier ones)')
 
-    @api.depends('line_ids.disbursement_cumulative', 'stockpile_total')
+    @api.depends('line_ids.disbursement_cumulative', 'stockpile_total',
+                 'project_id', 'billing_type', 'subcontract_id',
+                 'billing_date')
     def _compute_cumulative_disbursement_gross(self):
         for certificate in self:
-            certificate.cumulative_disbursement_gross = sum(
-                certificate.line_ids.mapped('disbursement_cumulative')
-            ) + certificate.stockpile_total
+            certificate.cumulative_disbursement_gross = (
+                sum(certificate.line_ids.mapped('disbursement_cumulative'))
+                + certificate._stockpile_to_date())
+
+    def _stockpile_to_date(self):
+        """Every delivery on this contract up to and including this one.
+
+        The work carries its own history: a line's cumulative quantity
+        already holds everything measured on the item since the series
+        began, so summing the lines gives the contract to date. A
+        delivery has no such column -- each certificate's stockpile is
+        its own -- so the earlier ones are added here.
+
+        This figure is read against `previous_cumulative_total`, which
+        carries the earlier certificates in full, deliveries included.
+        Both sides have to count the same things: a cumulative figure
+        holding only this period's material, set against a previous
+        total holding all of it, would subtract a delivery that was
+        never added and bill the contractor a second time for material
+        he was already paid for.
+        """
+        self.ensure_one()
+        if not (self.project_id and self.billing_date):
+            return self.stockpile_total
+        earlier = self.search(
+            self._certificate_series_domain() + [
+                ('state', 'in', CONFIRMED_STATES),
+                ('billing_date', '<', self.billing_date),
+            ])
+        return self.stockpile_total + sum(earlier.mapped('stockpile_total'))
 
     #: The same figure net of retention, and the last line of the summary.
     #: The contract holds a share of every certificate back until the works
