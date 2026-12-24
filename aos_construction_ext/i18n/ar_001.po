@@ -4564,10 +4564,8 @@ msgstr "⁦Σ إجمالي الصرف (المستخلصات السابقة في 
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_gross
-msgid ""
-"Σ Cumulative Disbursement + Σ Stockpile Total (this certificate and the "
-"earlier ones)"
-msgstr "⁦Σ الصرف التراكمي + Σ إجمالي التشوينات (المستخلص ده واللي قبله)⁩"
+msgid "Σ Cumulative Disbursement + Stockpile Total"
+msgstr "⁦Σ الصرف التراكمي + إجمالي التشوينات⁩"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__cumulative_disbursement_total
@@ -4703,8 +4701,10 @@ msgstr "إجمالي الصرف"
 
 #. module: aos_construction_ext
 #: model:ir.model.fields,help:aos_construction_ext.field_construction_ra_billing__disbursement_total
-msgid "Gross Cumulative Disbursement - Previous Cumulative Total"
-msgstr "⁦إجمالي التراكمي في المستخلص الحالي - الإجمالي التراكمي السابق⁩"
+msgid ""
+"Gross Cumulative Disbursement - Previous Cumulative Total + Σ Stockpile "
+"Total (earlier certificates)"
+msgstr "⁦إجمالي التراكمي في المستخلص الحالي - الإجمالي التراكمي السابق + Σ إجمالي التشوينات (المستخلصات السابقة)⁩"
 
 #. module: aos_construction_ext
 #. odoo-python

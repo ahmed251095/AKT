@@ -425,43 +425,35 @@ class ConstructionRABilling(models.Model):
     cumulative_disbursement_gross = fields.Monetary(
         string='Gross Cumulative Disbursement', currency_field='currency_id',
         compute='_compute_cumulative_disbursement_gross', store=True,
-        help='Σ Cumulative Disbursement + Σ Stockpile Total (this certificate and the earlier ones)')
+        help='Σ Cumulative Disbursement + Stockpile Total')
 
-    @api.depends('line_ids.disbursement_cumulative', 'stockpile_total',
-                 'project_id', 'billing_type', 'subcontract_id',
-                 'billing_date')
+    @api.depends('line_ids.disbursement_cumulative', 'stockpile_total')
     def _compute_cumulative_disbursement_gross(self):
         for certificate in self:
-            certificate.cumulative_disbursement_gross = (
-                sum(certificate.line_ids.mapped('disbursement_cumulative'))
-                + certificate._stockpile_to_date())
+            certificate.cumulative_disbursement_gross = sum(
+                certificate.line_ids.mapped('disbursement_cumulative')
+            ) + certificate.stockpile_total
 
-    def _stockpile_to_date(self):
-        """Every delivery on this contract up to and including this one.
+    def _earlier_stockpiles(self):
+        """What the earlier certificates of this series delivered.
 
-        The work carries its own history: a line's cumulative quantity
-        already holds everything measured on the item since the series
-        began, so summing the lines gives the contract to date. A
-        delivery has no such column -- each certificate's stockpile is
-        its own -- so the earlier ones are added here.
-
-        This figure is read against `previous_cumulative_total`, which
-        carries the earlier certificates in full, deliveries included.
-        Both sides have to count the same things: a cumulative figure
-        holding only this period's material, set against a previous
-        total holding all of it, would subtract a delivery that was
-        never added and bill the contractor a second time for material
-        he was already paid for.
+        Not shown anywhere; it exists because the two cumulative figures
+        on the summary count deliveries differently and the difference
+        has to be put back somewhere. The gross figure carries this
+        certificate's material only, and the previous total carries the
+        earlier certificates whole, deliveries included. Subtracting one
+        from the other would take the earlier deliveries off without
+        ever having added them.
         """
         self.ensure_one()
         if not (self.project_id and self.billing_date):
-            return self.stockpile_total
+            return 0.0
         earlier = self.search(
             self._certificate_series_domain() + [
                 ('state', 'in', CONFIRMED_STATES),
                 ('billing_date', '<', self.billing_date),
             ])
-        return self.stockpile_total + sum(earlier.mapped('stockpile_total'))
+        return sum(earlier.mapped('stockpile_total'))
 
     #: The same figure net of retention, and the last line of the summary.
     #: The contract holds a share of every certificate back until the works
@@ -516,14 +508,26 @@ class ConstructionRABilling(models.Model):
     disbursement_total = fields.Monetary(
         string='Total Disbursement', compute='_compute_disbursement_total',
         store=True, currency_field='currency_id',
-        help='Gross Cumulative Disbursement - Previous Cumulative Total')
+        help='Gross Cumulative Disbursement - Previous Cumulative Total + Σ Stockpile Total (earlier certificates)')
 
-    @api.depends('cumulative_disbursement_gross', 'previous_cumulative_total')
+    @api.depends('cumulative_disbursement_gross',
+                 'previous_cumulative_total', 'stockpile_total',
+                 'project_id', 'billing_type', 'subcontract_id',
+                 'billing_date')
     def _compute_disbursement_total(self):
         for certificate in self:
+            # The earlier deliveries are added back because the two
+            # figures either side of the subtraction do not count them
+            # the same way: the cumulative figure holds this
+            # certificate's material only, the previous total holds
+            # every earlier certificate in full. Left alone, the
+            # subtraction would deduct material the contractor was
+            # already paid for, and the invoice would come out short by
+            # exactly what was delivered in the periods before.
             certificate.disbursement_total = (
                 certificate.cumulative_disbursement_gross
-                - certificate.previous_cumulative_total)
+                - certificate.previous_cumulative_total
+                + certificate._earlier_stockpiles())
 
     #: The three cumulative figures have to agree: what the contract has
     #: come to including this certificate, less what it had come to before
